@@ -64,6 +64,25 @@ Steps (from the Combobox docs page), against Components → Combobox → Keyboar
 
 When a row passes, change the matching "Manual" row in `src/components/combobox/combobox.mdx` from `pending` to `pass`.
 
+## Calendar
+
+Steps (from the Calendar docs page), against Components → Calendar → Keyboard test fixture:
+
+1. Tab from "Before" past the month buttons into the grid. Expect "Tuesday, 24 November 2026", selected, and the grid or table named "November 2026".
+2. Press Right Arrow. Expect "Wednesday, 25 November 2026" and that it is today (Orca may say "current date").
+3. Press Right Arrow. Expect the 26th announced as unavailable or dimmed; Enter does nothing.
+4. Press Page Down. Expect the new day, then "December 2026" once.
+5. Press Enter. Expect the day to become selected.
+6. TalkBack: swipe through the grid and double-tap a day. Expect it to be chosen.
+7. Visual: the chosen fill, today's crop marks (also on the chosen day) and the keyboard ring are clear in both light and dark themes.
+
+| Screen reader  | Browser     | OS             | Date | Keyline version | Result  | What was announced / notes |
+| -------------- | ----------- | -------------- | ---- | --------------- | ------- | -------------------------- |
+| Orca _x.y_     | Firefox _x_ | Linux _distro_ |      | 0.4.0           | Pending |                            |
+| TalkBack _x.y_ | Chrome _x_  | Android _x_    |      | 0.4.0           | Pending |                            |
+
+When a row passes, change the matching "Manual" row in `src/components/calendar/calendar.mdx` from `pending` to `pass`.
+
 ## Dialog
 
 Steps (from the Dialog docs page), against Components → Dialog → Keyboard test fixture:

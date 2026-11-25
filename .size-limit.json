@@ -4,7 +4,7 @@
     "path": "dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "10 kB"
+    "limit": "15 kB"
   },
   {
     "name": "@oyinbayode/keyline: Switch",
@@ -33,6 +33,20 @@
     "import": "{ Tabs }",
     "ignore": ["react", "react-dom"],
     "limit": "1.6 kB"
+  },
+  {
+    "name": "@oyinbayode/keyline: Calendar",
+    "path": "dist/index.js",
+    "import": "{ Calendar }",
+    "ignore": ["react", "react-dom"],
+    "limit": "3.2 kB"
+  },
+  {
+    "name": "@oyinbayode/keyline/calendar",
+    "path": "dist/calendar.js",
+    "import": "{ Calendar }",
+    "ignore": ["react", "react-dom"],
+    "limit": "3.2 kB"
   },
   {
     "name": "@oyinbayode/keyline: Combobox",
@@ -101,6 +115,6 @@
     "name": "@oyinbayode/keyline/styles.css",
     "path": "dist/styles.css",
     "rolldown": false,
-    "limit": "4.1 kB"
+    "limit": "5 kB"
   }
 ]

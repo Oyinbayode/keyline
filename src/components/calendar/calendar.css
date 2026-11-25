@@ -1,0 +1,198 @@
+/*
+ * The calendar draws state with the print motif, never a dot, a pill or a
+ * stripe: the chosen day is a square blue-9 fill, today has crop marks just
+ * outside its corners (so they stay visible on the fill), and keyboard focus
+ * is a 2px keyline ring inset in the day. Hover is a fill alone.
+ */
+.kl-calendar {
+  box-sizing: border-box;
+  display: inline-grid;
+  gap: var(--kl-space-2);
+  padding: var(--kl-space-3);
+  border: 1px solid var(--kl-slate-6);
+  border-radius: var(--kl-radius-md);
+  background-color: var(--kl-slate-2);
+  color: var(--kl-slate-12);
+  font-family: var(--kl-font-family);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.kl-calendar-header {
+  display: flex;
+  align-items: center;
+  gap: var(--kl-space-2);
+}
+
+.kl-calendar-heading {
+  flex: 1;
+  margin: 0;
+  font-size: inherit;
+  font-weight: 600;
+  line-height: inherit;
+  text-align: center;
+}
+
+.kl-calendar-nav,
+.kl-calendar-day {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: var(--kl-radius-sm);
+  cursor: default;
+}
+
+.kl-calendar-nav {
+  color: var(--kl-slate-11);
+}
+
+/*
+ * A plain chevron, drawn with borders so forced colours keep it: ">" for
+ * next, turned to "<" for previous. `scale` applies after `transform`, so it
+ * mirrors both in screen space for RTL.
+ */
+.kl-calendar-nav::before {
+  content: '';
+  inline-size: 0.4375rem;
+  block-size: 0.4375rem;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+  transform: translateX(-1px) rotate(45deg);
+}
+
+.kl-calendar-nav[data-direction='previous']::before {
+  transform: translateX(1px) rotate(-135deg);
+}
+
+.kl-calendar-nav:dir(rtl)::before {
+  scale: -1 1;
+}
+
+.kl-calendar-nav[aria-disabled='true'] {
+  color: var(--kl-slate-8);
+}
+
+.kl-calendar-nav:focus-visible {
+  outline: var(--kl-focus-ring-width) solid transparent;
+  outline-offset: var(--kl-focus-ring-offset);
+  box-shadow: var(--kl-focus-ring);
+}
+
+.kl-calendar-nav:not([aria-disabled='true']):hover,
+.kl-calendar-day:not([aria-disabled='true']):hover {
+  background-color: var(--kl-slate-4);
+}
+
+/* Room between days for today's crop marks. */
+.kl-calendar-grid {
+  border-collapse: separate;
+  border-spacing: var(--kl-space-1);
+  margin: calc(-1 * var(--kl-space-1));
+}
+
+.kl-calendar-grid th {
+  padding: 0 0 var(--kl-space-1);
+  color: var(--kl-slate-11);
+  font-family: var(--kl-font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  line-height: 1rem;
+  text-transform: uppercase;
+}
+
+.kl-calendar-grid td {
+  padding: 0;
+}
+
+.kl-calendar-day {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The chosen day: a square solid fill, on-accent text at 6.1:1 (light) and 6.3:1 (dark). */
+.kl-calendar-grid [aria-selected='true'] > .kl-calendar-day {
+  background-color: var(--kl-blue-9);
+  color: var(--kl-color-on-accent);
+  font-weight: 600;
+}
+
+/* Struck through with a hairline as well as dimmed, so it is not colour alone. */
+.kl-calendar-day[aria-disabled='true'] {
+  color: var(--kl-slate-9);
+  text-decoration: line-through 1px;
+}
+
+/* Today: crop marks 3px outside each corner, so they read on the surface whether or not the day is chosen. */
+.kl-calendar-day[aria-current='date']::before {
+  --kl-crop: var(--kl-blue-9);
+
+  content: '';
+  position: absolute;
+  inset: -3px;
+  background:
+    linear-gradient(var(--kl-crop), var(--kl-crop)) left top / 6px 2px,
+    linear-gradient(var(--kl-crop), var(--kl-crop)) left top / 2px 6px,
+    linear-gradient(var(--kl-crop), var(--kl-crop)) right top / 6px 2px,
+    linear-gradient(var(--kl-crop), var(--kl-crop)) right top / 2px 6px,
+    linear-gradient(var(--kl-crop), var(--kl-crop)) left bottom / 6px 2px,
+    linear-gradient(var(--kl-crop), var(--kl-crop)) left bottom / 2px 6px,
+    linear-gradient(var(--kl-crop), var(--kl-crop)) right bottom / 6px 2px,
+    linear-gradient(var(--kl-crop), var(--kl-crop)) right bottom / 2px 6px;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+/*
+ * Keyboard focus: a 2px blue-9 keyline ring inset in the day, 3:1 or more on
+ * the surface and the hover fill. On the chosen day's blue-9 fill it turns
+ * on-accent and sits 2px further in, so blue, ring, blue reads at 6:1.
+ */
+.kl-calendar-day:focus-visible,
+[data-keyboard] .kl-calendar-day:focus {
+  outline: 2px solid var(--kl-blue-9);
+  outline-offset: -2px;
+}
+
+.kl-calendar-grid [aria-selected='true'] > .kl-calendar-day:focus-visible,
+.kl-calendar-grid[data-keyboard] [aria-selected='true'] > .kl-calendar-day:focus {
+  outline-color: var(--kl-color-on-accent);
+  outline-offset: -4px;
+}
+
+@media (forced-colors: active) {
+  .kl-calendar {
+    border-color: CanvasText;
+  }
+
+  .kl-calendar-grid [aria-selected='true'] > .kl-calendar-day {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    color: HighlightText;
+  }
+
+  .kl-calendar-day:focus-visible,
+  [data-keyboard] .kl-calendar-day:focus {
+    outline-color: Highlight;
+  }
+
+  .kl-calendar-grid [aria-selected='true'] > .kl-calendar-day:focus-visible,
+  .kl-calendar-grid[data-keyboard] [aria-selected='true'] > .kl-calendar-day:focus {
+    outline-color: HighlightText;
+  }
+
+  .kl-calendar-day[aria-disabled='true'],
+  .kl-calendar-nav[aria-disabled='true'] {
+    color: GrayText;
+  }
+
+  /* Gradients keep author colours in forced colours, so the marks opt out and take the system text colour. */
+  .kl-calendar-day[aria-current='date']::before {
+    --kl-crop: CanvasText;
+
+    forced-color-adjust: none;
+  }
+}

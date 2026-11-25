@@ -152,6 +152,38 @@ for (const theme of ['dark', 'light'] as const) {
       );
     });
 
+    test('Calendar swaps Left and Right and mirrors its month chevrons', async ({ page }) => {
+      await openRtl(page, 'components-calendar--basic', theme);
+      const chosen = page.locator('[data-date="2026-11-24"]');
+      await expectDirOnly(chosen);
+      await chosen.focus();
+
+      await page.keyboard.press('ArrowLeft');
+      await expect(page.locator('[data-date="2026-11-25"]')).toBeFocused();
+      await page.keyboard.press('ArrowRight');
+      await expect(chosen).toBeFocused();
+
+      const next = await chosen.evaluate(() => {
+        const box = (selector: string) =>
+          (document.querySelector(selector) as HTMLElement).getBoundingClientRect().x;
+        const scale = (selector: string) =>
+          getComputedStyle(document.querySelector(selector) as Element, '::before').scale;
+        return {
+          previousRight: box('[data-direction="previous"]') > box('[data-direction="next"]'),
+          laterDayLeft: box('[data-date="2026-11-25"]') < box('[data-date="2026-11-24"]'),
+          previous: scale('[data-direction="previous"]'),
+          next: scale('[data-direction="next"]'),
+        };
+      });
+      // Previous sits on the right and both chevrons are mirrored, so previous points right.
+      expect(next).toEqual({
+        previousRight: true,
+        laterDayLeft: true,
+        previous: '-1 1',
+        next: '-1 1',
+      });
+    });
+
     test('Toast stacks on the inline-end side and its fuse burns towards the inline start', async ({
       page,
     }) => {

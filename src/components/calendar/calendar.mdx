@@ -1,0 +1,212 @@
+import { ArgTypes, Canvas, Meta } from '@storybook/addon-docs/blocks';
+import { Datasheet, ProofSheet, Status } from '../../../docs/blocks';
+import * as CalendarStories from './calendar.stories';
+
+<Meta of={CalendarStories} />
+
+# Calendar
+
+<div className="kl-lede">
+  A month grid for choosing one date with the keyboard, the pointer or a screen reader. Follows the
+  grid in the{' '}
+  <a href="https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/">
+    WAI-ARIA APG Date Picker Dialog example
+  </a>
+  , and works on its own or inside the Date picker.
+</div>
+
+<Datasheet
+  entries={[
+    { label: 'Pattern', value: 'APG Date Picker Dialog (the grid)' },
+    { label: 'Element', value: <code>{'<table role="grid">'}</code> },
+    { label: 'Size', value: '2.38 kB' },
+    { label: 'Automated tests', value: '7/7 automated' },
+    { label: 'Screen readers', value: 'Orca and TalkBack pending' },
+  ]}
+/>
+
+```tsx
+import { Calendar } from '@oyinbayode/keyline/calendar';
+import '@oyinbayode/keyline/styles.css';
+
+<Calendar.Root defaultValue="2026-11-24" onValueChange={setDate}>
+  <Calendar.Header>
+    <Calendar.PrevButton />
+    <Calendar.Heading />
+    <Calendar.NextButton />
+  </Calendar.Header>
+  <Calendar.Grid />
+</Calendar.Root>;
+```
+
+## Problem
+
+A calendar looks like a simple table of numbers, which is why it is so often built as one that only works with a mouse:
+
+- **Thirty tab stops.** Every day is a button in the tab order, so getting past the calendar takes thirty presses of <kbd>Tab</kbd>, and nothing tells the user which day they are on.
+- **Numbers with no date.** A screen reader hears "24, button". Not the month, not the weekday, not whether it is today or already chosen.
+- **Focus dropped on a month change.** The arrow key that crosses into the next month re-renders the grid, the focused button is removed, and focus falls to the page: the user is back at the top.
+- **A month change no one hears.** The heading changes from "November" to "December" in silence, or is announced twice, or the whole grid is re-read.
+- **Unavailable days that cannot be reached.** Disabled with the `disabled` attribute, they disappear from keyboard navigation, so a screen reader user does not learn that the 26th exists and is closed, only that it was skipped.
+- **Off by one day.** `new Date('2026-11-24')` is midnight UTC; in New York that is 23 November. Arithmetic in local time skips or repeats a day when the clocks change.
+- **Today as a coloured dot.** Colour alone, too small to see, and gone when today is also the chosen day.
+- **Right to left forgotten.** The grid is mirrored, but <kbd>←</kbd> still moves to the previous day, so the arrows go the wrong way on screen.
+- **One locale.** Sunday-first weeks and English names, whatever the page's language.
+
+## Solution
+
+`Calendar.Grid` is a real `<table role="grid">` labelled by the month heading, with the keyboard model of the APG Date Picker Dialog grid.
+
+- **One tab stop.** Only one day has `tabIndex={0}`: the day last moved to, else the chosen day, else today, else the first available day of the month. <kbd>Tab</kbd> enters the grid on that day and leaves it with the next press.
+- **Days named in full.** Each day is a `<button>` in a `gridcell`, named "Tuesday, 24 November 2026" with the number as its visible text. The chosen day's cell has `aria-selected="true"`; today has `aria-current="date"`.
+- **Weekday headers for eyes and ears.** Column headers show the short name ("Mon") and give assistive technology the full one ("Monday") from visually hidden text.
+- **Focus kept across months.** When a key moves past the edge of the month, the new month renders and focus moves to the right day in it before the browser paints, so focus is never on the page.
+- **Announced once.** The heading is a polite live region whose text is replaced whole, so "December 2026" is read once per month change, after the newly focused day.
+- **Unavailable but reachable.** Days before `min`, after `max`, or for which `isDateUnavailable` returns `true` keep their place in arrow-key navigation and are announced as unavailable (`aria-disabled="true"`), like Menu's disabled items. They cannot be chosen. The month buttons stop at the months of `min` and `max`, and use `aria-disabled` rather than `disabled` so a focused button keeps focus when it reaches the limit.
+- **ISO dates, no time zones.** Every value in and out is a `YYYY-MM-DD` string. The arithmetic works on year, month and day numbers at midnight UTC and every formatter is told `timeZone: 'UTC'`, so no result depends on the machine's time zone or on daylight saving. The tests run in UTC+14 and UTC−11 to prove it. The only local-time read is "today".
+- **Today with crop marks.** The keyline motif: four corner marks 3px outside the day, in blue-9 (5.6:1 on the surface in light, 6.1:1 in dark). They sit outside the fill, so they stay visible when today is also chosen.
+- **Chosen as a solid square.** A blue-9 fill with `sm` radius, never a circle, with on-accent text at 6.1:1 (light) and 6.3:1 (dark).
+- **A ring only for the keyboard.** `:focus-visible` draws a 2px blue-9 keyline inset in the day: 5.6:1 on the surface and 5.1:1 on the hover fill in light, 6.1:1 and 5.2:1 in dark. On the chosen day it turns on-accent and sits 2px further in, 6.1:1 and 6.3:1 against the fill. Hover is a slate-4 fill with no ring. Firefox does not match `:focus-visible` when script moves focus after a click, so the grid also carries `data-keyboard` while the keyboard is in charge, and the ring follows it.
+- **Unavailable at a glance.** Slate-9 text (5.2:1 / 4.9:1) with a 1px line through the number, so it is not colour alone.
+- **Right to left.** Under `dir="rtl"` <kbd>←</kbd> moves to the next day and <kbd>→</kbd> to the previous, as they do on screen, and the month chevrons are mirrored. Nothing depends on `lang`.
+- **Localised.** Month and weekday names come from `Intl.DateTimeFormat` in the Gregorian calendar. The locale is the `locale` prop, else the nearest `lang` attribute, else the browser's. The first day of the week comes from `Intl.Locale` week info (Sunday in en-US, Monday in en-GB, Saturday in ar), with `weekStartsOn` to override and Monday as the fallback.
+- **Forced colours.** The chosen day uses `Highlight` and `HighlightText`; the ring uses `Highlight` (or `HighlightText` on the chosen day); today's marks use `CanvasText`; unavailable days use `GrayText`.
+
+## Examples
+
+### Basic
+
+<ProofSheet figure={1} title="Basic">
+  <Canvas of={CalendarStories.Basic} />
+</ProofSheet>
+
+### Limits and unavailable days
+
+Between 9 November 2026 and 15 January 2027, weekends unavailable.
+
+<ProofSheet figure={2} title="Limits and unavailable days">
+  <Canvas of={CalendarStories.Unavailable} />
+</ProofSheet>
+
+### Controlled
+
+Setting `value` from outside brings its month into view.
+
+<ProofSheet figure={3} title="Controlled">
+  <Canvas of={CalendarStories.Controlled} />
+</ProofSheet>
+
+### Locales and week starts
+
+<ProofSheet figure={4} title="Locales and week starts">
+  <Canvas of={CalendarStories.Locales} />
+</ProofSheet>
+
+### Right to left
+
+Arabic from `lang="ar"`, weeks starting on Saturday, with translated month button names.
+
+<ProofSheet figure={5} title="Right to left">
+  <Canvas of={CalendarStories.RightToLeft} />
+</ProofSheet>
+
+## Props
+
+`Calendar.Root` renders a `<div>`, `Calendar.Header` a `<div>`, `Calendar.Heading` an `<h2>`, the month buttons `<button>`s, and `Calendar.Grid` a `<table>`. Each part passes other props (`className`, `style`, `aria-*`, `data-*`, event handlers, `ref`) to its element.
+
+Styling hooks: `data-keyboard` on the grid while the keyboard moved focus last, `aria-selected` on the chosen day's `<td>`, and on each day's button `data-date`, `aria-current="date"` (today) and `aria-disabled` (unavailable). The month buttons have `data-direction="previous" | "next"` and `aria-disabled` at the limits.
+
+<ArgTypes of={CalendarStories} />
+
+| Part                                         | Prop                | Type                        | Default                                             |
+| -------------------------------------------- | ------------------- | --------------------------- | --------------------------------------------------- |
+| `Calendar.Root`                              | `value`             | `string` (`YYYY-MM-DD`)     |                                                     |
+| `Calendar.Root`                              | `defaultValue`      | `string`                    | `''` (none)                                         |
+| `Calendar.Root`                              | `onValueChange`     | `(value: string) => void`   |                                                     |
+| `Calendar.Root`                              | `month`             | `string` (`YYYY-MM`)        |                                                     |
+| `Calendar.Root`                              | `defaultMonth`      | `string`                    | the value's month, else today's, within min and max |
+| `Calendar.Root`                              | `onMonthChange`     | `(month: string) => void`   |                                                     |
+| `Calendar.Root`                              | `min`, `max`        | `string` (`YYYY-MM-DD`)     |                                                     |
+| `Calendar.Root`                              | `isDateUnavailable` | `(date: string) => boolean` |                                                     |
+| `Calendar.Root`                              | `locale`            | `string` (BCP 47)           | nearest `lang`, else the browser's                  |
+| `Calendar.Root`                              | `weekStartsOn`      | `0`–`6` (0 is Sunday)       | the locale's, else Monday                           |
+| `Calendar.PrevButton`, `Calendar.NextButton` | `aria-label`        | `string`                    | `'Previous month'`, `'Next month'`                  |
+
+Render a `Calendar.Heading`: it labels the grid and announces month changes.
+
+## Keyboard
+
+| Key                                                          | Action                                                              |
+| ------------------------------------------------------------ | ------------------------------------------------------------------- |
+| <kbd>Tab</kbd>                                               | Moves to the month buttons, then into the grid on its one tab stop. |
+| <kbd>←</kbd> / <kbd>→</kbd>                                  | Previous / next day (swapped under `dir="rtl"`).                    |
+| <kbd>↑</kbd> / <kbd>↓</kbd>                                  | Same day of the previous / next week.                               |
+| <kbd>Home</kbd> / <kbd>End</kbd>                             | First / last day of the week.                                       |
+| <kbd>Page Up</kbd> / <kbd>Page Down</kbd>                    | Same day of the previous / next month, or its last day if shorter.  |
+| <kbd>Shift</kbd> + <kbd>Page Up</kbd> / <kbd>Page Down</kbd> | Same day of the previous / next year.                               |
+| <kbd>Enter</kbd> / <kbd>Space</kbd>                          | Chooses the focused day, unless it is unavailable.                  |
+
+Moving past the edge of a month shows that month and keeps focus on the day. Moves stop at `min` and `max`.
+
+## Screen reader output
+
+What the [Guidepup virtual screen reader](https://www.guidepup.dev/docs/virtual) announces, asserted in `calendar.screen-reader.test.tsx`:
+
+| Moment                             | Announcement                                                             |
+| ---------------------------------- | ------------------------------------------------------------------------ |
+| <kbd>Tab</kbd> into the grid       | "button, Tuesday, 24 November 2026"                                      |
+| <kbd>→</kbd> to today              | "button, Wednesday, 25 November 2026, current date"                      |
+| <kbd>→</kbd> to an unavailable day | "button, Thursday, 26 November 2026, disabled"                           |
+| <kbd>Page Down</kbd>               | "button, Thursday, 24 December 2026", then "polite: December 2026", once |
+| Next month at `max`                | "button, Next month, disabled"                                           |
+| Reading the grid                   | "grid, November 2026", "columnheader, Monday", "gridcell, 24, selected"  |
+
+The virtual screen reader reads the focused button, not the cell around it, so "selected" is heard in browse mode; whether Orca and TalkBack read the cell's selected state when a day takes focus has not been checked by hand yet (see the checklist).
+
+## What's tested
+
+| Check                                                                                                                                 | Environment                                                      | Status                     |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------- |
+| Date arithmetic: leap years, month and year rollovers, 31st to a shorter month, min/max, week starts                                  | Vitest, run under TZ UTC+14, UTC−11 and America/Los_Angeles      | <Status value="pass" />    |
+| Grid semantics, tab stop, every key, RTL, pointer, limits, controlled, locales                                                        | Vitest + Testing Library, jsdom                                  | <Status value="pass" />    |
+| axe-core, 0 violations: selected, today, unavailable, at max, RTL Arabic                                                              | vitest-axe (axe-core 4.14), jsdom                                | <Status value="pass" />    |
+| Every key, focus across month changes, month announced once, pointer, limits                                                          | Playwright, Chromium and Firefox                                 | <Status value="pass" />    |
+| Ring contrast on every day state in both themes, ring only after keys, crop marks, RTL by `dir` alone, reduced motion, forced colours | Playwright, Chromium and Firefox (forced colours: Chromium only) | <Status value="pass" />    |
+| Announced names, today, unavailable, month change, selected cells                                                                     | Guidepup virtual screen reader                                   | <Status value="pass" />    |
+| axe-core on every story, light and dark themes                                                                                        | Playwright + @axe-core/playwright, Chromium and Firefox          | <Status value="pass" />    |
+| Manual: Orca + Firefox                                                                                                                | Linux desktop                                                    | <Status value="pending" /> |
+| Manual: TalkBack + Chrome                                                                                                             | Android                                                          | <Status value="pending" /> |
+
+Not tested yet: NVDA, JAWS, Narrator, VoiceOver (macOS and iOS), Safari, and real Windows High Contrast.
+
+### Manual checklist (Orca + Firefox, TalkBack + Chrome)
+
+Run against the [Keyboard test fixture](?path=/story/components-calendar--keyboard-fixture) story and record results in `docs/manual-testing.md`.
+
+1. Tab from "Before" past the month buttons into the grid. Expect "Tuesday, 24 November 2026", selected, and the grid or table named "November 2026".
+2. Press <kbd>→</kbd>. Expect "Wednesday, 25 November 2026" and that it is today (Orca may say "current date").
+3. Press <kbd>→</kbd>. Expect the 26th announced as unavailable or dimmed; <kbd>Enter</kbd> does nothing.
+4. Press <kbd>Page Down</kbd>. Expect the new day, then "December 2026" once.
+5. Press <kbd>Enter</kbd>. Expect the day to become selected.
+6. TalkBack: swipe through the grid and double-tap a day. Expect it to be chosen.
+7. Visual: the chosen fill, today's crop marks (also on the chosen day) and the keyboard ring are clear in both light and dark themes.
+
+## Bundle size
+
+Measured by `size-limit` (minified + brotli, React excluded):
+
+| Import                                                     | Size    |
+| ---------------------------------------------------------- | ------- |
+| `import { Calendar } from '@oyinbayode/keyline/calendar'`  | 2.38 kB |
+| `import { Calendar } from '@oyinbayode/keyline'`           | 2.38 kB |
+| `@oyinbayode/keyline/styles.css` (tokens + all components) | 4.22 kB |
+
+## Known limitations
+
+- **Gregorian only.** Other calendars (Hijri, Persian, Buddhist, Hebrew) are not supported; names are formatted with `calendar: 'gregory'` whatever the locale's default.
+- **One date.** No ranges, no multiple dates, no time of day.
+- **One month at a time.** No multi-month view.
+- **Days of neighbouring months are empty cells.** They are not shown or selectable; Page Up and Page Down reach them.
+- **Years 0001–9999.** ISO strings with four-digit years.
+- **The locale is read once.** A `lang` attribute changed after mount is not followed; pass `locale` to change it.
+- **The heading is an `<h2>`.** Its level is fixed.
