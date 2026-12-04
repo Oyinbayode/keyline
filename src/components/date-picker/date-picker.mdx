@@ -19,7 +19,7 @@ import * as DatePickerStories from './date-picker.stories';
   entries={[
     { label: 'Pattern', value: 'APG Date Picker Dialog' },
     { label: 'Element', value: <code>{'<input type="text">'}</code> },
-    { label: 'Size', value: '4.96 kB (with Calendar)' },
+    { label: 'Size', value: '5.02 kB (with Calendar)' },
     { label: 'Automated tests', value: '8/8 automated' },
     { label: 'Screen readers', value: 'Orca and TalkBack pending' },
   ]}
@@ -60,6 +60,7 @@ Date pickers fail people in more ways than almost any other control:
 - **Esc closes only the calendar.** The dialog handles <kbd>Esc</kbd> itself and stops it, so inside a Keyline Dialog the first <kbd>Esc</kbd> closes the calendar and the second the dialog.
 - **In the top layer without a portal.** The calendar is an `auto` native popover anchored to the input with CSS anchor positioning (a measured placement where that is missing). It stays in the DOM where it is written, so it works inside a modal `<dialog>`; it flips above the input when there is no room and lines up with the inline start, so the right edge under `dir="rtl"`. A click outside closes it.
 - **The Calendar inside.** The full [Calendar](?path=/docs/components-calendar--docs) keyboard model, one tab stop, `aria-disabled` unavailable days, today's crop marks and the keyboard ring. Each opening starts on the month of the date.
+- **The chosen day and today said on focus.** Orca in Firefox does not read `aria-selected` on a grid cell around a focused button, so the Calendar also puts `aria-pressed` on every day button (`true` on the chosen day) and the locale's word for today in front of today's name: opening the dialog reads "Tuesday, 24 November 2026, pressed", and today reads "Today, Wednesday, 25 November 2026".
 - **ISO strings in and out.** `value`, `min`, `max` and `isDateUnavailable` use `YYYY-MM-DD`; with `name`, a hidden input submits it. Nothing depends on the time zone.
 
 ## Examples
@@ -167,7 +168,8 @@ What the [Guidepup virtual screen reader](https://www.guidepup.dev/docs/virtual)
 | <kbd>Tab</kbd> to the input   | "textbox, Departure, 24/11/2026, Format: DD/MM/YYYY"                            |
 | <kbd>Tab</kbd> to the trigger | "button, Change date, 24 November 2026, not expanded, has popup dialog"         |
 | …with no date                 | "button, Choose date, not expanded, has popup dialog"                           |
-| <kbd>Enter</kbd> on it        | "dialog, Choose date, modal", then "button, Tuesday, 24 November 2026"          |
+| <kbd>Enter</kbd> on it        | "dialog, Choose date, modal", then "button, Tuesday, 24 November 2026, pressed" |
+| <kbd>→</kbd> to today         | "button, Today, Wednesday, 25 November 2026, current date, not pressed"         |
 | Choosing the 25th             | "button, Change date, 25 November 2026, not expanded, has popup dialog"         |
 | Leaving "31/02/2026"          | "polite: Enter a date as DD/MM/YYYY, for example 25/11/2026.", once             |
 | Back to the input             | "textbox, Departure, 31/02/2026, Format: DD/MM/YYYY Enter a date as …, invalid" |
@@ -182,7 +184,7 @@ What the [Guidepup virtual screen reader](https://www.guidepup.dev/docs/virtual)
 | Every key, Tab cycling, focus across month changes, typed entry and errors, form submission and blocking, by button and by Enter         | Playwright, Chromium and Firefox                                 | <Status value="pass" />    |
 | Pointer (including a slow click on the open trigger), placement on anchor positioning and the measured fallback, inside a Keyline Dialog | Playwright, Chromium and Firefox                                 | <Status value="pass" />    |
 | RTL by `dir` alone, ring after keys and not on hover, reduced motion, forced colours                                                     | Playwright, Chromium and Firefox (forced colours: Chromium only) | <Status value="pass" />    |
-| Announced input, hint, trigger name, dialog, chosen day, error                                                                           | Guidepup virtual screen reader                                   | <Status value="pass" />    |
+| Announced input, hint, trigger name, dialog, chosen day as pressed, today's word, error                                                  | Guidepup virtual screen reader                                   | <Status value="pass" />    |
 | axe-core on every story, light and dark themes                                                                                           | Playwright + @axe-core/playwright, Chromium and Firefox          | <Status value="pass" />    |
 | Manual: Orca + Firefox                                                                                                                   | Linux desktop                                                    | <Status value="pending" /> |
 | Manual: TalkBack + Chrome                                                                                                                | Android                                                          | <Status value="pending" /> |
@@ -196,11 +198,12 @@ Run against the [Keyboard test fixture](?path=/story/components-date-picker--key
 1. Tab from "Before" to "Date of departure". Expect the label, an edit field, and "Format: DD/MM/YYYY".
 2. Type "31/02/2026" and press Tab. Expect the error message once, and the field announced as invalid when you come back to it.
 3. Fix it to "24/11/2026" and Tab to the button. Expect "Change date, 24 November 2026".
-4. Press Enter. Expect a dialog named "Choose date" and "Tuesday, 24 November 2026".
-5. Press Page Down, then Enter. Expect "Change date, 24 December 2026" with focus back on the button.
-6. Open it again and press Esc. Expect focus back on the button and the date unchanged.
-7. TalkBack: double-tap the button, swipe to a day, double-tap it. Expect the field to fill.
-8. Visual: hint, error, invalid border, dialog surface, chosen day, today's marks and the ring are clear in both themes.
+4. Press Enter. Expect a dialog named "Choose date" and "Tuesday, 24 November 2026", pressed.
+5. Press Page Down, then Enter. Expect "Change date, 24 December 2026" with focus back on the button. Choosing closes the dialog, so the day's new pressed state is not heard.
+6. Open it again and move to today's date. Expect "Today" in front of the date, as in "Today, Friday, 4 December 2026"; Orca may also say "current date".
+7. Press Esc. Expect focus back on the button and the date unchanged.
+8. TalkBack: double-tap the button, swipe to a day, double-tap it. Expect the field to fill.
+9. Visual: hint, error, invalid border, dialog surface, chosen day, today's marks and the ring are clear in both themes.
 
 ## Bundle size
 
@@ -208,8 +211,8 @@ Measured by `size-limit` (minified + brotli, React excluded):
 
 | Import                                                         | Size    |
 | -------------------------------------------------------------- | ------- |
-| `import { DatePicker } from '@oyinbayode/keyline/date-picker'` | 4.96 kB |
-| `import { DatePicker } from '@oyinbayode/keyline'`             | 4.98 kB |
+| `import { DatePicker } from '@oyinbayode/keyline/date-picker'` | 5.02 kB |
+| `import { DatePicker } from '@oyinbayode/keyline'`             | 5.04 kB |
 | `@oyinbayode/keyline/styles.css` (tokens + all components)     | 4.47 kB |
 
 ## Known limitations

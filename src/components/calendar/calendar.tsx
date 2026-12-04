@@ -260,6 +260,10 @@ function NextButton(props: CalendarNextButtonProps) {
   return <NavButton aria-label="Next month" {...props} step={1} />;
 }
 
+function capitalise(word: string, locale: string): string {
+  return word.charAt(0).toLocaleUpperCase(locale) + word.slice(1);
+}
+
 function Grid({ className, onKeyDown, ...tableProps }: CalendarGridProps) {
   const context = useCalendarContext('Grid');
   const { locale, weekStartsOn, value, tabStop, isUnavailable } = context;
@@ -274,6 +278,11 @@ function Grid({ className, onKeyDown, ...tableProps }: CalendarGridProps) {
         month: 'long',
         year: 'numeric',
       }),
+      // Orca in Firefox does not announce aria-current, so today's name says it in the locale's word.
+      today: capitalise(
+        new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(0, 'day'),
+        locale,
+      ),
     }),
     [locale],
   );
@@ -340,8 +349,14 @@ function Grid({ className, onKeyDown, ...tableProps }: CalendarGridProps) {
                     type="button"
                     tabIndex={date === tabStop ? 0 : -1}
                     data-date={date}
-                    aria-label={format.full(date)}
+                    aria-label={
+                      date === context.today
+                        ? `${format.today}, ${format.full(date)}`
+                        : format.full(date)
+                    }
                     aria-current={date === context.today ? 'date' : undefined}
+                    // Orca in Firefox reads state from the focused button, not aria-selected on its cell.
+                    aria-pressed={date === value}
                     aria-disabled={isUnavailable(date) || undefined}
                     className="kl-calendar-day"
                     onClick={(event) => {

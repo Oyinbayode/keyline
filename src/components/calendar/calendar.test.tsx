@@ -89,8 +89,49 @@ describe('Calendar', () => {
       expect(chosen).toHaveTextContent(/^24$/);
       expect(chosen.closest('td')).toHaveAttribute('aria-selected', 'true');
       expect(screen.getAllByRole('gridcell', { selected: true })).toHaveLength(1);
-      expect(day('Wednesday, 25 November 2026')).toHaveAttribute('aria-current', 'date');
+      expect(day('Today, Wednesday, 25 November 2026')).toHaveAttribute('aria-current', 'date');
       expect(day('Thursday, 26 November 2026')).not.toHaveAttribute('aria-current');
+    });
+
+    it('marks the chosen day pressed and every other day not pressed, since Orca in Firefox does not read aria-selected on the cell', () => {
+      render(
+        <Example defaultValue="2026-11-24" isDateUnavailable={(date) => date.endsWith('7')} />,
+      );
+      const days = within(grid()).getAllByRole('button');
+
+      expect(days).toHaveLength(30);
+      expect(days.filter((button) => button.getAttribute('aria-pressed') === 'true')).toEqual([
+        day('Tuesday, 24 November 2026'),
+      ]);
+      expect(days.filter((button) => button.getAttribute('aria-pressed') === 'false')).toHaveLength(
+        29,
+      );
+      expect(screen.getByRole('button', { pressed: true })).toBe(day('Tuesday, 24 November 2026'));
+    });
+
+    it('marks no day pressed when nothing is chosen', () => {
+      render(<Example />);
+      expect(within(grid()).queryAllByRole('button', { pressed: true })).toEqual([]);
+    });
+
+    it.each([
+      ['en-GB', 'Today, Wednesday, 25 November 2026'],
+      ['de', 'Heute, Mittwoch, 25. November 2026'],
+    ])('puts the %s word for today, capitalised, in front of the date', (locale, name) => {
+      render(<Example locale={locale} />);
+      expect(grid().querySelector('[data-date="2026-11-25"]')).toHaveAccessibleName(name);
+      expect(grid().querySelector('[data-date="2026-11-26"]')).not.toHaveAccessibleName(
+        /^(Today|Heute)/,
+      );
+    });
+
+    it('puts the Arabic word for today in front of the date', () => {
+      render(<Example locale="ar" />);
+      const today = grid().querySelector('[data-date="2026-11-25"]');
+
+      expect(today).toHaveAccessibleName(/^اليوم, .*2026$/);
+      expect(today).toHaveAttribute('aria-current', 'date');
+      expect(grid().querySelector('[data-date="2026-11-26"]')).not.toHaveAccessibleName(/اليوم/);
     });
 
     it('leaves the cells of neighbouring months empty, with no button', () => {
@@ -256,6 +297,8 @@ describe('Calendar', () => {
         'aria-selected',
         'true',
       );
+      expect(day('Wednesday, 11 November 2026')).toHaveAttribute('aria-pressed', 'true');
+      expect(day('Tuesday, 10 November 2026')).toHaveAttribute('aria-pressed', 'false');
 
       await user.keyboard('{ArrowRight} ');
       expect(onValueChange).toHaveBeenLastCalledWith('2026-11-12');
@@ -550,6 +593,18 @@ describe('Calendar', () => {
           isDateUnavailable={(date) => date.endsWith('7')}
         />,
       );
+      expect(await axe(container)).toHaveNoViolations();
+    });
+
+    it('has no violations with aria-pressed on the day buttons inside the gridcells', async () => {
+      const { container } = render(<Example defaultValue="2026-11-24" />);
+
+      expect(container.querySelector('[role="gridcell"] > button[aria-pressed="true"]')).not.toBe(
+        null,
+      );
+      expect(
+        container.querySelectorAll('[role="gridcell"] > button[aria-pressed="false"]'),
+      ).toHaveLength(29);
       expect(await axe(container)).toHaveNoViolations();
     });
 

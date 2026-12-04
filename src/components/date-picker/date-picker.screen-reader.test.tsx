@@ -73,7 +73,7 @@ describe('DatePicker announcements', () => {
 
     expect((await virtual.spokenPhraseLog()).slice(-2)).toEqual([
       'dialog, Choose date, modal',
-      'button, Tuesday, 24 November 2026',
+      'button, Tuesday, 24 November 2026, pressed',
     ]);
   });
 
@@ -87,7 +87,7 @@ describe('DatePicker announcements', () => {
     await shown();
     await virtual.press('ArrowRight');
     expect(await virtual.lastSpokenPhrase()).toBe(
-      'button, Wednesday, 25 November 2026, current date',
+      'button, Today, Wednesday, 25 November 2026, current date, not pressed',
     );
     await virtual.press('Enter');
 
