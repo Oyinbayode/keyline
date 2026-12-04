@@ -19,7 +19,7 @@ import * as CalendarStories from './calendar.stories';
   entries={[
     { label: 'Pattern', value: 'APG Date Picker Dialog (the grid)' },
     { label: 'Element', value: <code>{'<table role="grid">'}</code> },
-    { label: 'Size', value: '2.42 kB' },
+    { label: 'Size', value: '2.49 kB' },
     { label: 'Automated tests', value: '7/7 automated' },
     { label: 'Screen readers', value: 'Orca and TalkBack pending' },
   ]}
@@ -50,6 +50,7 @@ A calendar looks like a simple table of numbers, which is why it is so often bui
 - **Unavailable days that cannot be reached.** Disabled with the `disabled` attribute, they disappear from keyboard navigation, so a screen reader user does not learn that the 26th exists and is closed, only that it was skipped.
 - **Off by one day.** `new Date('2026-11-24')` is midnight UTC; in New York that is 23 November. Arithmetic in local time skips or repeats a day when the clocks change.
 - **Today as a coloured dot.** Colour alone, too small to see, and gone when today is also the chosen day.
+- **State on the wrong element.** The APG grid marks the chosen day with `aria-selected` on its cell and today with `aria-current` on its button, but a screen reader on the focused button may read neither. With Orca in Firefox, landing on the chosen day reads only its name, choosing a day with <kbd>Enter</kbd> says nothing, and today is never announced as the current date.
 - **Right to left forgotten.** The grid is mirrored, but <kbd>←</kbd> still moves to the previous day, so the arrows go the wrong way on screen.
 - **One locale.** Sunday-first weeks and English names, whatever the page's language.
 
@@ -58,7 +59,8 @@ A calendar looks like a simple table of numbers, which is why it is so often bui
 `Calendar.Grid` is a real `<table role="grid">` labelled by the month heading, with the keyboard model of the APG Date Picker Dialog grid.
 
 - **One tab stop.** Only one day has `tabIndex={0}`: the day last moved to, else the chosen day, else today, else the first available day of the month. <kbd>Tab</kbd> enters the grid on that day and leaves it with the next press.
-- **Days named in full.** Each day is a `<button>` in a `gridcell`, named "Tuesday, 24 November 2026" with the number as its visible text. The chosen day's cell has `aria-selected="true"`; today has `aria-current="date"`.
+- **Days named in full.** Each day is a `<button>` in a `gridcell`, named "Tuesday, 24 November 2026" with the number as its visible text.
+- **Chosen and today said on the focused button.** The chosen day's cell has `aria-selected="true"`, which is the grid's own semantics and is read in browse mode, but Orca in Firefox does not read `aria-selected` on a cell around a focused button. So every day button also has `aria-pressed`: `true` on the chosen day and `false` on the others, read as "pressed" when the chosen day takes focus and again when <kbd>Enter</kbd> chooses a day. Today keeps `aria-current="date"` and also carries the locale's word for today in front of its name, "Today, Wednesday, 25 November 2026", from `Intl.RelativeTimeFormat` with `numeric: 'auto'` ("Heute" in German, "اليوم" in Arabic), so no prop is needed to translate it.
 - **Weekday headers for eyes and ears.** Column headers show the short name ("Mon") and give assistive technology the full one ("Monday") from visually hidden text.
 - **Focus kept across months.** When a key moves past the edge of the month, the new month renders and focus moves to the right day in it before the browser paints, so focus is never on the page.
 - **Announced once.** The heading is a polite live region whose text is replaced whole, so "December 2026" is read once per month change, after the newly focused day.
@@ -123,7 +125,7 @@ Arabic from `lang="ar"`, weeks starting on Saturday, with translated month butto
 
 `Calendar.Root` renders a `<div>`, `Calendar.Header` a `<div>`, `Calendar.Heading` an `<h2>`, the month buttons `<button>`s, and `Calendar.Grid` a `<table>`. Each part passes other props (`className`, `style`, `aria-*`, `data-*`, event handlers, `ref`) to its element.
 
-Styling hooks: `data-disabled` on the root and `aria-disabled` on the grid when `disabled`, `data-keyboard` on the grid while the keyboard moved focus last, `aria-selected` on the chosen day's `<td>`, and on each day's button `data-date`, `aria-current="date"` (today) and `aria-disabled` (unavailable). The month buttons have `data-direction="previous" | "next"` and `aria-disabled` at the limits.
+Styling hooks: `data-disabled` on the root and `aria-disabled` on the grid when `disabled`, `data-keyboard` on the grid while the keyboard moved focus last, `aria-selected` on the chosen day's `<td>`, and on each day's button `data-date`, `aria-pressed` (`true` on the chosen day), `aria-current="date"` (today) and `aria-disabled` (unavailable). The month buttons have `data-direction="previous" | "next"` and `aria-disabled` at the limits.
 
 <ArgTypes of={CalendarStories} />
 
@@ -162,18 +164,20 @@ Moving past the edge of a month shows that month and keeps focus on the day. Mov
 
 What the [Guidepup virtual screen reader](https://www.guidepup.dev/docs/virtual) announces, asserted in `calendar.screen-reader.test.tsx`:
 
-| Moment                             | Announcement                                                             |
-| ---------------------------------- | ------------------------------------------------------------------------ |
-| <kbd>Tab</kbd> into the grid       | "button, Tuesday, 24 November 2026"                                      |
-| <kbd>→</kbd> to today              | "button, Wednesday, 25 November 2026, current date"                      |
-| <kbd>→</kbd> to an unavailable day | "button, Thursday, 26 November 2026, disabled"                           |
-| <kbd>Page Down</kbd>               | "button, Thursday, 24 December 2026", then "polite: December 2026", once |
-| Next month at `max`                | "button, Next month, disabled"                                           |
-| A day in a disabled calendar       | "button, Tuesday, 24 November 2026, disabled"                            |
-| A disabled calendar in browse mode | "grid, November 2026, disabled"                                          |
-| Reading the grid                   | "grid, November 2026", "columnheader, Monday", "gridcell, 24, selected"  |
+| Moment                             | Announcement                                                                          |
+| ---------------------------------- | ------------------------------------------------------------------------------------- |
+| <kbd>Tab</kbd> into the grid       | "button, Tuesday, 24 November 2026, pressed"                                          |
+| <kbd>→</kbd> to today              | "button, Today, Wednesday, 25 November 2026, current date, not pressed"               |
+| <kbd>→</kbd> to an unavailable day | "button, Thursday, 26 November 2026, disabled, not pressed"                           |
+| <kbd>Page Down</kbd>               | "button, Thursday, 24 December 2026, not pressed", then "polite: December 2026", once |
+| Next month at `max`                | "button, Next month, disabled"                                                        |
+| A day in a disabled calendar       | "button, Tuesday, 24 November 2026, disabled, pressed"                                |
+| A disabled calendar in browse mode | "grid, November 2026, disabled"                                                       |
+| Reading the grid                   | "grid, November 2026", "columnheader, Monday", "gridcell, 24, selected"               |
 
-The virtual screen reader reads the focused button, not the cell around it, so "selected" is heard in browse mode; whether Orca and TalkBack read the cell's selected state when a day takes focus has not been checked by hand yet (see the checklist).
+The virtual screen reader reads the focused button, not the cell around it, so the chosen day is heard as "pressed" on focus and "selected" only in browse mode.
+
+The virtual screen reader cannot hear the bug `aria-pressed` fixes: the markup was valid before and after, and it read the cell's state in browse mode both times. The evidence is a manual test with Orca 46.1 and Firefox 161 on a plain page of three-day grids. With `aria-selected` on the cell around a button, landing on the chosen day read only its name and <kbd>Enter</kbd> on another day was silent. A focusable cell with no button was worse: Orca ignored its `aria-label` and read only "1". With `aria-pressed` on the button, landing read "Cherry one, button, pressed" and <kbd>Enter</kbd> read "pressed".
 
 ## What's tested
 
@@ -181,10 +185,10 @@ The virtual screen reader reads the focused button, not the cell around it, so "
 | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------- |
 | Date arithmetic: leap years, month and year rollovers, 31st to a shorter month, min/max, week starts                                  | Vitest, run under TZ UTC+14, UTC−11 and America/Los_Angeles      | <Status value="pass" />    |
 | Grid semantics, tab stop, every key, RTL, pointer, limits, controlled, locales, disabled                                              | Vitest + Testing Library, jsdom                                  | <Status value="pass" />    |
-| axe-core, 0 violations: selected, today, unavailable, at max, RTL Arabic, disabled                                                    | vitest-axe (axe-core 4.14), jsdom                                | <Status value="pass" />    |
+| axe-core, 0 violations: selected, `aria-pressed` in a gridcell, today, unavailable, at max, RTL Arabic, disabled                      | vitest-axe (axe-core 4.14), jsdom                                | <Status value="pass" />    |
 | Every key, focus across month changes, month announced once, pointer, limits, disabled                                                | Playwright, Chromium and Firefox                                 | <Status value="pass" />    |
 | Ring contrast on every day state in both themes, ring only after keys, crop marks, RTL by `dir` alone, reduced motion, forced colours | Playwright, Chromium and Firefox (forced colours: Chromium only) | <Status value="pass" />    |
-| Announced names, today, unavailable, month change, selected cells                                                                     | Guidepup virtual screen reader                                   | <Status value="pass" />    |
+| Announced names, pressed state, today's word, unavailable, month change, selected cells                                               | Guidepup virtual screen reader                                   | <Status value="pass" />    |
 | axe-core on every story, light and dark themes                                                                                        | Playwright + @axe-core/playwright, Chromium and Firefox          | <Status value="pass" />    |
 | Manual: Orca + Firefox                                                                                                                | Linux desktop                                                    | <Status value="pending" /> |
 | Manual: TalkBack + Chrome                                                                                                             | Android                                                          | <Status value="pending" /> |
@@ -195,11 +199,11 @@ Not tested yet: NVDA, JAWS, Narrator, VoiceOver (macOS and iOS), Safari, and rea
 
 Run against the [Keyboard test fixture](?path=/story/components-calendar--keyboard-fixture) story and record results in `docs/manual-testing.md`.
 
-1. Tab from "Before" past the month buttons into the grid. Expect "Tuesday, 24 November 2026", selected, and the grid or table named "November 2026".
-2. Press <kbd>→</kbd>. Expect "Wednesday, 25 November 2026" and that it is today (Orca may say "current date").
+1. Tab from "Before" past the month buttons into the grid. Expect "Tuesday, 24 November 2026", "pressed" (or selected), and the grid or table named "November 2026".
+2. Press <kbd>→</kbd>. Expect "Wednesday, 25 November 2026", not pressed. On today's date (<kbd>Page Down</kbd> to the current month, then arrows), expect "Today" in front of the date, as in "Today, Friday, 4 December 2026"; Orca may also say "current date". The fixture marks the real today, so the 25th is only today on 25 November 2026.
 3. Press <kbd>→</kbd>. Expect the 26th announced as unavailable or dimmed; <kbd>Enter</kbd> does nothing.
 4. Press <kbd>Page Down</kbd>. Expect the new day, then "December 2026" once.
-5. Press <kbd>Enter</kbd>. Expect the day to become selected.
+5. Press <kbd>Enter</kbd>. Expect "pressed" to confirm the day was chosen.
 6. TalkBack: swipe through the grid and double-tap a day. Expect it to be chosen.
 7. Visual: the chosen fill, today's crop marks (also on the chosen day) and the keyboard ring are clear in both light and dark themes.
 
@@ -209,8 +213,8 @@ Measured by `size-limit` (minified + brotli, React excluded):
 
 | Import                                                     | Size    |
 | ---------------------------------------------------------- | ------- |
-| `import { Calendar } from '@oyinbayode/keyline/calendar'`  | 2.42 kB |
-| `import { Calendar } from '@oyinbayode/keyline'`           | 2.42 kB |
+| `import { Calendar } from '@oyinbayode/keyline/calendar'`  | 2.49 kB |
+| `import { Calendar } from '@oyinbayode/keyline'`           | 2.49 kB |
 | `@oyinbayode/keyline/styles.css` (tokens + all components) | 4.47 kB |
 
 ## Known limitations
@@ -222,3 +226,5 @@ Measured by `size-limit` (minified + brotli, React excluded):
 - **Years 0001–9999.** ISO strings with four-digit years.
 - **The locale is read once.** A `lang` attribute changed after mount is not followed; pass `locale` to change it.
 - **The heading is an `<h2>`.** Its level is fixed.
+- **Today's word is joined with a comma.** "Today, " is put in front of the formatted date with a Latin comma and space in every locale, so Arabic reads "اليوم, الأربعاء، …" rather than with an Arabic comma.
+- **The chosen day is also a pressed button.** `aria-pressed` is there because Orca in Firefox does not read `aria-selected` on a cell around a focused button. Screen readers that do read both may say "pressed" and "selected" together in browse mode.

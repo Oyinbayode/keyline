@@ -105,6 +105,21 @@ test.describe('Calendar keyboard', () => {
     await expect(day(page, '2026-11-22').locator('..')).toHaveAttribute('aria-selected', 'true');
   });
 
+  test('Enter flips aria-pressed on the focused day, the state Orca in Firefox reads', async ({
+    page,
+  }) => {
+    await expect(day(page, '2026-11-24')).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('ArrowLeft');
+    await expect(day(page, '2026-11-23')).toBeFocused();
+    await expect(day(page, '2026-11-23')).toHaveAttribute('aria-pressed', 'false');
+
+    await page.keyboard.press('Enter');
+    await expect(day(page, '2026-11-23')).toBeFocused();
+    await expect(day(page, '2026-11-23')).toHaveAttribute('aria-pressed', 'true');
+    await expect(day(page, '2026-11-24')).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('.kl-calendar-day[aria-pressed="true"]')).toHaveCount(1);
+  });
+
   test('an unavailable day takes focus but cannot be chosen', async ({ page }) => {
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowRight');
@@ -259,6 +274,9 @@ test.describe('Calendar display', () => {
     });
     expect(marks.content).toBe('""');
     expect(marks.image.match(/linear-gradient/g)).toHaveLength(8);
+    // The story follows the browser's locale, so only the leading word is fixed.
+    await expect(day(page, '2026-11-25')).toHaveAccessibleName(/^Today, Wednesday, .*2026$/);
+    await expect(day(page, '2026-11-25')).toHaveAttribute('aria-current', 'date');
   });
 
   test('crop marks stay outside the fill when today is also the chosen day', async ({ page }) => {

@@ -28,8 +28,9 @@ function Example({ disabled = false }: { disabled?: boolean }) {
  * catch regressions in what users hear. It does not replace testing with Orca,
  * NVDA, VoiceOver, or TalkBack; see "What's tested" in the docs.
  *
- * It reads the focused button, not the gridcell around it, so the selected
- * state is asserted in browse mode, where the cells are read.
+ * It reads the focused button, not the gridcell around it, so focus hears
+ * the chosen day as pressed and the cells' selected state is asserted in
+ * browse mode, where the cells are read.
  */
 describe('Calendar announcements', () => {
   beforeEach(() => {
@@ -53,11 +54,11 @@ describe('Calendar announcements', () => {
     expect(await virtual.spokenPhraseLog()).toEqual([
       'button, Previous month',
       'button, Next month',
-      'button, Tuesday, 24 November 2026',
+      'button, Tuesday, 24 November 2026, pressed',
     ]);
   });
 
-  it('announces today as the current date and an unavailable day as disabled', async () => {
+  it('announces today by name and as the current date, and an unavailable day as disabled', async () => {
     const { container } = render(<Example />);
 
     await virtual.start({ container });
@@ -65,11 +66,13 @@ describe('Calendar announcements', () => {
     await virtual.press('Tab');
     await virtual.press('ArrowRight');
     expect(await virtual.lastSpokenPhrase()).toBe(
-      'button, Wednesday, 25 November 2026, current date',
+      'button, Today, Wednesday, 25 November 2026, current date, not pressed',
     );
 
     await virtual.press('ArrowRight');
-    expect(await virtual.lastSpokenPhrase()).toBe('button, Thursday, 26 November 2026, disabled');
+    expect(await virtual.lastSpokenPhrase()).toBe(
+      'button, Thursday, 26 November 2026, disabled, not pressed',
+    );
   });
 
   it('announces the new month once, after the day that took focus', async () => {
@@ -81,7 +84,10 @@ describe('Calendar announcements', () => {
     await virtual.press('PageDown');
 
     const log = await virtual.spokenPhraseLog();
-    expect(log.slice(-2)).toEqual(['button, Thursday, 24 December 2026', 'polite: December 2026']);
+    expect(log.slice(-2)).toEqual([
+      'button, Thursday, 24 December 2026, not pressed',
+      'polite: December 2026',
+    ]);
     expect(log.filter((phrase) => phrase.startsWith('polite:'))).toEqual(['polite: December 2026']);
   });
 
@@ -116,8 +122,8 @@ describe('Calendar announcements', () => {
     expect(await virtual.spokenPhraseLog()).toEqual([
       'button, Previous month, disabled',
       'button, Next month, disabled',
-      'button, Tuesday, 24 November 2026, disabled',
-      'button, Monday, 23 November 2026, disabled',
+      'button, Tuesday, 24 November 2026, disabled, pressed',
+      'button, Monday, 23 November 2026, disabled, not pressed',
     ]);
   });
 
@@ -143,7 +149,7 @@ describe('Calendar announcements', () => {
         'columnheader, Monday',
         'gridcell, 1, not selected',
         'gridcell, 24, selected',
-        'button, Tuesday, 24 November 2026',
+        'button, Tuesday, 24 November 2026, pressed',
       ]),
     );
   });

@@ -68,11 +68,11 @@ When a row passes, change the matching "Manual" row in `src/components/combobox/
 
 Steps (from the Calendar docs page), against Components → Calendar → Keyboard test fixture:
 
-1. Tab from "Before" past the month buttons into the grid. Expect "Tuesday, 24 November 2026", selected, and the grid or table named "November 2026".
-2. Press Right Arrow. Expect "Wednesday, 25 November 2026" and that it is today (Orca may say "current date").
+1. Tab from "Before" past the month buttons into the grid. Expect "Tuesday, 24 November 2026", "pressed" (or selected), and the grid or table named "November 2026".
+2. Press Right Arrow. Expect "Wednesday, 25 November 2026", not pressed. On today's date (Page Down to the current month, then arrows), expect "Today" in front of the date, as in "Today, Friday, 4 December 2026"; Orca may also say "current date". The fixture marks the real today, so the 25th is only today on 25 November 2026.
 3. Press Right Arrow. Expect the 26th announced as unavailable or dimmed; Enter does nothing.
 4. Press Page Down. Expect the new day, then "December 2026" once.
-5. Press Enter. Expect the day to become selected.
+5. Press Enter. Expect "pressed" to confirm the day was chosen.
 6. TalkBack: swipe through the grid and double-tap a day. Expect it to be chosen.
 7. Visual: the chosen fill, today's crop marks (also on the chosen day) and the keyboard ring are clear in both light and dark themes.
 
@@ -90,11 +90,12 @@ Steps (from the Date picker docs page), against Components → Date picker → K
 1. Tab from "Before" to "Date of departure". Expect the label, an edit field, and "Format: DD/MM/YYYY".
 2. Type "31/02/2026" and press Tab. Expect the error message once, and the field announced as invalid when you come back to it.
 3. Fix it to "24/11/2026" and Tab to the button. Expect "Change date, 24 November 2026".
-4. Press Enter. Expect a dialog named "Choose date" and "Tuesday, 24 November 2026".
-5. Press Page Down, then Enter. Expect "Change date, 24 December 2026" with focus back on the button.
-6. Open it again and press Esc. Expect focus back on the button and the date unchanged.
-7. TalkBack: double-tap the button, swipe to a day, double-tap it. Expect the field to fill.
-8. Visual: hint, error, invalid border, dialog surface, chosen day, today's marks and the ring are clear in both light and dark themes.
+4. Press Enter. Expect a dialog named "Choose date" and "Tuesday, 24 November 2026", pressed.
+5. Press Page Down, then Enter. Expect "Change date, 24 December 2026" with focus back on the button. Choosing closes the dialog, so the day's new pressed state is not heard.
+6. Open it again and move to today's date. Expect "Today" in front of the date, as in "Today, Friday, 4 December 2026"; Orca may also say "current date".
+7. Press Esc. Expect focus back on the button and the date unchanged.
+8. TalkBack: double-tap the button, swipe to a day, double-tap it. Expect the field to fill.
+9. Visual: hint, error, invalid border, dialog surface, chosen day, today's marks and the ring are clear in both light and dark themes.
 
 | Screen reader  | Browser     | OS             | Date | Keyline version | Result  | What was announced / notes |
 | -------------- | ----------- | -------------- | ---- | --------------- | ------- | -------------------------- |

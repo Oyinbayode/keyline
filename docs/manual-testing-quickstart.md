@@ -71,12 +71,12 @@ Pending as of 2026-12-04:
 
 [Fixture](https://oyinbayode.github.io/keyline/iframe.html?id=components-calendar--keyboard-fixture&viewMode=story)
 
-1. Tab from "Before" past the month buttons into the grid. Listen for "Tuesday, 24 November 2026", selected, and a grid or table named "November 2026".
-2. Press <kbd>Right Arrow</kbd>. Listen for "Wednesday, 25 November 2026".
+1. Tab from "Before" past the month buttons into the grid. Listen for "Tuesday, 24 November 2026" and "pressed", and a grid or table named "November 2026".
+2. Press <kbd>Right Arrow</kbd>. Listen for "Wednesday, 25 November 2026" and "not pressed".
 3. Press <kbd>Right Arrow</kbd> again. Listen for the 26th as unavailable or dimmed. <kbd>Enter</kbd> does nothing.
 4. Press <kbd>Page Down</kbd>. Listen for the new day, then "December 2026" once, not twice.
-5. Press <kbd>Enter</kbd>. Listen for the day becoming selected.
-6. Move to today's date: <kbd>Page Down</kbd> until the current month, then arrows. Listen for "current date" or "today". The full checklist expects this on the 25th, which is only today on 25 November 2026; the fixture marks the real today.
+5. Press <kbd>Enter</kbd>. Listen for "pressed", confirming the day was chosen.
+6. Move to today's date: <kbd>Page Down</kbd> until the current month, then arrows. Listen for "Today" in front of the date, as in "Today, Friday, 4 December 2026" (Orca may also say "current date"). The fixture marks the real today, so the 25th is only today on 25 November 2026.
 
 ### 6. Date picker
 
@@ -85,9 +85,10 @@ Pending as of 2026-12-04:
 1. Tab to "Date of departure". Listen for the label, an edit field, and "Format: DD/MM/YYYY".
 2. Type "31/02/2026" and press <kbd>Tab</kbd>. Listen for "Enter a date as DD/MM/YYYY, for example …" once. Shift+Tab back and listen for "invalid".
 3. Change it to "24/11/2026" and Tab to the button. Listen for "Change date, 24 November 2026".
-4. Press <kbd>Enter</kbd>. Listen for a dialog named "Choose date" and "Tuesday, 24 November 2026".
-5. Press <kbd>Page Down</kbd>, then <kbd>Enter</kbd>. Listen for "Change date, 24 December 2026" with focus back on the button.
-6. Open it again and press <kbd>Esc</kbd>. Listen for the button again, with the date unchanged.
+4. Press <kbd>Enter</kbd>. Listen for a dialog named "Choose date" and "Tuesday, 24 November 2026", "pressed".
+5. Press <kbd>Page Down</kbd>, then <kbd>Enter</kbd>. Listen for "Change date, 24 December 2026" with focus back on the button. (Choosing closes the dialog, so the new "pressed" is not heard here.)
+6. Open it again and move to today's date. Listen for "Today" in front of the date.
+7. Open it again and press <kbd>Esc</kbd>. Listen for the button again, with the date unchanged.
 
 ## TalkBack + Chrome
 
@@ -155,9 +156,9 @@ Open each fixture link in Chrome. The steps that matter most on a touch screen a
 
 [Fixture](https://oyinbayode.github.io/keyline/iframe.html?id=components-calendar--keyboard-fixture&viewMode=story)
 
-1. Swipe into the grid. Listen for the month name and "Tuesday, 24 November 2026", selected.
+1. Swipe into the grid. Listen for the month name and "Tuesday, 24 November 2026", selected or pressed.
 2. Swipe to the 26th. Listen for it as unavailable or disabled.
-3. Double-tap another day. Listen for it becoming selected.
+3. Double-tap another day. Listen for it becoming selected or pressed.
 4. Double-tap "Next month". Listen for "December 2026".
 
 ### 8. Date picker
