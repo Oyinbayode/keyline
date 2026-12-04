@@ -135,7 +135,7 @@ Real screen readers word this differently: Orca and NVDA usually say "on" / "off
 | Manual: Orca + Firefox                                                   | Orca 46.1, Firefox 158, Ubuntu 24.04                    | <Status value="pass" />    |
 | Manual: TalkBack + Chrome                                                | Android                                                 | <Status value="pending" /> |
 
-Not tested yet: NVDA, JAWS, Narrator, VoiceOver (macOS and iOS), and real Windows High Contrast (forced colours are emulated in Chromium). A virtual screen reader checks the accessibility tree; it is not a substitute for a person using a real one.
+Not tested yet: NVDA, JAWS, Narrator, VoiceOver (macOS and iOS), Safari, and real Windows High Contrast (forced colours are emulated in Chromium). A virtual screen reader checks the accessibility tree; it is not a substitute for a person using a real one.
 
 ### Manual checklist (Orca + Firefox, TalkBack + Chrome)
 
@@ -151,13 +151,13 @@ Run against the [Keyboard test fixture](?path=/story/components-switch--keyboard
 
 ## Bundle size
 
-Measured by `size-limit` (minified + brotli, React excluded) for v0.1.0:
+Measured by `size-limit` (minified + brotli, React excluded):
 
-| Import                                                     | Size   |
-| ---------------------------------------------------------- | ------ |
-| `import { Switch } from '@oyinbayode/keyline/switch'`      | 624 B  |
-| `import { Switch } from '@oyinbayode/keyline'`             | 624 B  |
-| `@oyinbayode/keyline/styles.css` (tokens + all components) | 4.2 kB |
+| Import                                                     | Size    |
+| ---------------------------------------------------------- | ------- |
+| `import { Switch } from '@oyinbayode/keyline/switch'`      | 624 B   |
+| `import { Switch } from '@oyinbayode/keyline'`             | 624 B   |
+| `@oyinbayode/keyline/styles.css` (tokens + all components) | 4.45 kB |
 
 ## Known limitations
 

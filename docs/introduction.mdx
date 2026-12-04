@@ -6,52 +6,60 @@ import { Datasheet } from './blocks';
 <h1 className="kl-type-display">Keyline</h1>
 
 <div className="kl-lede">
-  Accessible React components with a keyboard and screen-reader contract you can read, and tests
-  that prove it.
+  A React 19 + TypeScript library of eight interactive components, each built to its WAI-ARIA
+  Authoring Practices pattern and tested from the keyboard and with screen readers.
 </div>
 
 <Datasheet
   entries={[
-    { label: 'Version', value: '0.x' },
+    { label: 'On npm', value: '0.2.0' },
     { label: 'Runtime', value: 'React 19' },
-    {
-      label: 'Components',
-      value: 'Switch, Tabs, Dialog, Menu, Combobox, Calendar, Date picker, Toast',
-    },
+    { label: 'Components', value: '8' },
     { label: 'Target', value: 'WCAG 2.2 AA' },
     { label: 'Licence', value: 'MIT' },
   ]}
 />
 
+npm has 0.2.0, which contains Switch, Tabs, Dialog and Toast. Menu, Combobox, Calendar and Date picker are on `main` and ship in the next release.
+
 ## Problem
 
-Most component libraries say they are "accessible". Few say what that means, and fewer show how they checked.
+A widget can look finished and still fail people who use a keyboard or a screen reader. Keyline's tests check for failures like these:
 
-- **Accessibility claims are unfalsifiable.** "WAI-ARIA compliant" in a README does not tell you which keys work, what a screen reader says, or which screen readers anyone tried.
-- **The failures are invisible to the people building it.** A switch that cannot be reached with <kbd>Tab</kbd>, a dialog that lets focus escape behind it, a state shown only in colour: all of these look fine with a mouse and a typical monitor.
-- **Styling and behaviour come welded together.** Teams either accept a library's look or rebuild the component, and the rebuild drops the accessibility work.
+- **A combobox that chooses for you.** If the first match is highlighted as you type, <kbd>Enter</kbd> picks an option the user never moved to.
+- **A menu that dies inside a modal.** A modal `<dialog>` makes everything outside it inert, including a menu portalled to `<body>`.
+- **A date that is off by one.** `new Date('2026-11-24')` is midnight UTC, which is 23 November anywhere west of UTC.
+- **A toast that steals focus.** The caret leaves the field the user is typing in.
 
 ## Solution
 
-Keyline is a small React 19 + TypeScript library where every component documents its contract and tests it.
+- **Follow the APG pattern exactly,** and list any difference under "Known limitations" on the component page.
+- **Use the platform.** Native `<dialog>`, the Popover API and CSS anchor positioning, so there is no z-index to manage and no portal to escape a modal.
+- **Dates are ISO strings** (`YYYY-MM-DD`), so the arithmetic never depends on the time zone.
+- **A size budget on every entry point,** enforced in CI.
+- **Three layers of automated tests** (unit and axe in jsdom, the Guidepup virtual screen reader, Playwright in Chromium and Firefox), plus manual passes with Orca and TalkBack, each recorded as pass or pending.
 
-- **Every page starts with the problem.** What naive implementations get wrong for keyboard and screen-reader users, concretely, then what Keyline does about it.
-- **Every page has a keyboard table and a "What's tested" table.** The test table says which checks are automated, which ran in real browsers, which screen readers were used by a person, and which have not been tried yet. "Pending" is a valid answer.
-- **Native elements first.** If the browser already provides focus, key handling, and form behaviour, Keyline uses it instead of re-implementing it.
-- **Styling through design tokens.** The default stylesheet is driven entirely by CSS custom properties. Light and dark themes, reduced motion, forced colours, and right-to-left layouts are handled in the tokens and component CSS. Override the tokens, or skip the stylesheet and style the `data-state` attributes yourself.
-- **Composable APIs.** Components accept `className`, `style`, and `ref`, spread other props onto the root element, and support controlled and uncontrolled use.
+## Components
 
-## What it is
+Each page starts with the problem, then shows the solution, examples, props, a keyboard table, what a screen reader announces, what was tested, the bundle size and known limitations.
 
-- A growing set of interactive components that are hard to get right: Switch, Tabs, Dialog, Menu, Combobox, Calendar, Date picker and Toast.
-- The primitives they are built on, exported for your own components: `useControllableState`, `useId`, `useRovingFocus`, `useTypeahead`, `useAnchoredPopover`, `Portal`, `FocusScope`.
-- Tested with Vitest, axe-core, Playwright (Chromium and Firefox), the Guidepup virtual screen reader, and by hand with Orca and TalkBack.
+| Component                                               | Pattern                          |
+| ------------------------------------------------------- | -------------------------------- |
+| [Switch](?path=/docs/components-switch--docs)           | APG Switch                       |
+| [Tabs](?path=/docs/components-tabs--docs)               | APG Tabs                         |
+| [Dialog](?path=/docs/components-dialog--docs)           | APG Dialog (Modal)               |
+| [Menu](?path=/docs/components-menu--docs)               | APG Menu Button                  |
+| [Combobox](?path=/docs/components-combobox--docs)       | APG Combobox                     |
+| [Calendar](?path=/docs/components-calendar--docs)       | APG Date Picker Dialog, the grid |
+| [Date picker](?path=/docs/components-date-picker--docs) | APG Date Picker Dialog           |
+| [Toast](?path=/docs/components-toast--docs)             | APG Alert + WCAG 4.1.3           |
+
+The [Accessibility statement](?path=/docs/accessibility-statement--docs) has the full test matrix, what has never been tested, and how to report a barrier. The [Tokens](?path=/docs/tokens--docs) page shows every theming token.
 
 ## What it isn't
 
-- **Not a design system.** No layout primitives, typography scale, or icon set.
-- **Not a guarantee.** Accessible components can still be used inaccessibly: an unlabelled switch, a dialog with no title. Keyline warns in development where it can.
-- **Not finished.** It is at 0.x. APIs may change between minor versions until 1.0.
+- **Not a design system.** No layout primitives, typography scale or icon set.
+- **Not a guarantee.** Accessible components can still be used inaccessibly, for example an unlabelled switch or a dialog with no title. Switch, Tabs and Dialog warn in development when they have no accessible name.
 
 ## Install
 
