@@ -671,6 +671,23 @@ body {
   box-shadow: var(--kl-focus-ring);
 }
 
+/* Side-by-side examples with a caption under each, e.g. one calendar per locale. */
+.kl-example-row.kl-example-wrap {
+  align-items: start;
+}
+
+.kl-example-figure {
+  display: grid;
+  gap: var(--kl-space-2);
+  margin: 0;
+}
+
+.kl-example-figure figcaption {
+  color: var(--kl-color-muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+
 /* Makes a story's page scroll, so scroll-lock tests have something to lock. */
 .kl-example-tall {
   block-size: 150vh;

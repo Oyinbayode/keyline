@@ -8,6 +8,7 @@
     "a11y",
     "wai-aria",
     "components",
+    "calendar",
     "switch",
     "tabs",
     "combobox",
@@ -39,6 +40,16 @@
       "require": {
         "types": "./dist/index.d.cts",
         "default": "./dist/index.cjs"
+      }
+    },
+    "./calendar": {
+      "import": {
+        "types": "./dist/calendar.d.mts",
+        "default": "./dist/calendar.js"
+      },
+      "require": {
+        "types": "./dist/calendar.d.cts",
+        "default": "./dist/calendar.cjs"
       }
     },
     "./combobox": {
@@ -125,6 +136,7 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc",
     "test": "vitest run",
+    "test:tz": "for zone in Pacific/Kiritimati Pacific/Pago_Pago America/Los_Angeles; do TZ=$zone vitest run src/utils src/components/calendar || exit 1; done",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "size": "size-limit",

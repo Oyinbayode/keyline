@@ -1,3 +1,4 @@
+export * from './components/calendar';
 export * from './components/combobox';
 export * from './components/dialog';
 export * from './components/menu';
