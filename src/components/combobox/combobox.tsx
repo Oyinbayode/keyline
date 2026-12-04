@@ -343,7 +343,7 @@ function Root({
     <ComboboxContext value={context}>
       <div {...divProps} className={classNames('kl-combobox', className)}>
         {children}
-        <div role="status" className="kl-visually-hidden">
+        <div role="status" aria-live="polite" className="kl-visually-hidden">
           {announcement}
         </div>
         {name !== undefined && (
