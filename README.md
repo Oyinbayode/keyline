@@ -7,8 +7,6 @@ Keyline is a React 19 + TypeScript library of eight interactive components, each
 
 [Docs and live examples](https://oyinbayode.github.io/keyline/) · [Accessibility statement](https://oyinbayode.github.io/keyline/?path=/docs/accessibility-statement--docs) · [npm](https://www.npmjs.com/package/@oyinbayode/keyline) · MIT
 
-> **Release status.** npm has 0.2.0, which contains Switch, Tabs, Dialog and Toast. Menu, Combobox, Calendar and Date picker are on `main` and ship in the next release.
-
 ## The problem
 
 A widget can look finished and still fail people who use a keyboard or a screen reader. Nobody using a mouse sees these failures, so they ship. Four that Keyline's tests check for:
