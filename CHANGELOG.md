@@ -1,5 +1,25 @@
 # @oyinbayode/keyline
 
+## 1.0.0
+
+### Major Changes
+
+- cfa708b: Keyline 1.0. The public API is now stable and follows semantic versioning: breaking changes only arrive in a major release. This release adds `Menu`, `Combobox`, `Calendar` and `DatePicker` to `Switch`, `Tabs`, `Dialog` and `Toast`, and makes props consistent across all eight. `ToastAction` is deprecated in favour of `ToastActionOptions` and still works.
+
+### Minor Changes
+
+- 0477592: Make the API consistent across components before 1.0. `Combobox.Root` and `DatePicker.Root` take `defaultOpen`. `Menu.CheckboxItem` takes `defaultChecked` and `Menu.RadioGroup` takes `defaultValue`, so both work controlled or uncontrolled. `Calendar.Root` takes `disabled`: the grid, its days and the month buttons are announced as disabled, days stay focusable, and neither the date nor the month can change. `Combobox.Root` takes `required`, checked by native form validation, and in a form Enter with no active option settles the typed text before the form submits. `Combobox.Content` takes `side` and `align`. `Combobox` and `DatePicker` warn in development when their input has no accessible name. Calendar's month button prop types are exported as `CalendarPrevButtonProps` and `CalendarNextButtonProps`. The toast action option type is renamed `ToastActionOptions`; `ToastAction` stays as a deprecated alias.
+- b604f47: Add `Calendar` (`@oyinbayode/keyline/calendar`), a month grid for choosing one date following the grid in the WAI-ARIA APG Date Picker Dialog example: `Calendar.Root`, `Header`, `Heading`, `PrevButton`, `NextButton` and `Grid`. Dates are ISO `YYYY-MM-DD` strings and the arithmetic never depends on the time zone. The grid is a `<table role="grid">` with one tab stop; arrow keys, Home, End, Page Up and Page Down (with Shift, by year) move focus, which follows into the new month, and the month heading is announced once. `min`, `max` and `isDateUnavailable` keep days reachable but unavailable, and `locale` and `weekStartsOn` default to the page's `lang` and the locale's week.
+- 9b7c62e: Add `Combobox` (`@oyinbayode/keyline/combobox`), an editable combobox with list autocomplete following the WAI-ARIA APG Combobox pattern: `Combobox.Root`, `Label`, `Input`, `Trigger`, `Content`, `Option`, `Group`, `GroupLabel` and `Empty`. Focus stays in the input with `aria-activedescendant`, nothing is chosen until the user moves to an option, the result count is announced once typing settles (`resultsMessage` localises it), and the default filter ignores case and accents. The list is a manual native popover anchored to the input, and `name` submits the chosen value with a form.
+- 3d8dce4: Add `DatePicker` (`@oyinbayode/keyline/date-picker`), following the WAI-ARIA APG Date Picker Dialog pattern: `DatePicker.Root`, `Label`, `Input`, `Trigger` and `Content`, with a `Calendar` inside. The input is a plain text field that reads dates typed in the locale's numeric format (any common separator, ISO always), shows the format as a hint, and keeps invalid text with `aria-invalid` and a plain-language message. The trigger names the chosen date, and the calendar opens in an auto native popover with focus on the chosen day, Tab cycling inside, and Esc returning focus without closing a surrounding dialog. Values are ISO `YYYY-MM-DD` strings, and `name` submits one with a form.
+- 5aa7388: Add `Menu` (`@oyinbayode/keyline/menu`), following the WAI-ARIA APG Menu Button pattern: `Menu.Root`, `Trigger`, `Content`, `Item` (with `onSelect` and `shortcut`), `CheckboxItem`, `RadioGroup`, `RadioItem`, `Group`, `Label` and `Separator`. The menu is a native popover anchored to its trigger with CSS anchor positioning (a measured placement where that is missing), so it needs no portal and works inside a modal `Dialog`. New primitives: `useAnchoredPopover` and `useTypeahead`.
+
+### Patch Changes
+
+- b148ac9: Calendar and DatePicker: every day button now has `aria-pressed` (`true` on the chosen day), and today's name starts with the locale's word for today ("Today, Wednesday, 25 November 2026"), from `Intl.RelativeTimeFormat`. Orca in Firefox did not read `aria-selected` on the cell around the focused day or `aria-current` on today, so the chosen day, a newly chosen day and today were never announced. `aria-selected` on the cell and `aria-current="date"` on today stay.
+- 6490244: Fix `DatePicker` in Firefox: pressing Enter in the input inside a form now submits the date that Enter commits, and invalid text blocks the submission with its message. Firefox submitted the form before the committed value and validity reached the inputs.
+- 5393ca3: Toast and Combobox: state `aria-live` explicitly on their live regions. Orca in Firefox did not announce danger toasts, because it ignores the implicit `aria-live` of `role="alert"`.
+
 ## 0.2.0
 
 ### Minor Changes
