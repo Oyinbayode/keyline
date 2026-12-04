@@ -6,6 +6,7 @@ const entries = {
   index: 'src/index.ts',
   calendar: 'src/components/calendar/index.ts',
   combobox: 'src/components/combobox/index.ts',
+  'date-picker': 'src/components/date-picker/index.ts',
   dialog: 'src/components/dialog/index.ts',
   menu: 'src/components/menu/index.ts',
   switch: 'src/components/switch/index.ts',

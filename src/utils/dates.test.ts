@@ -9,7 +9,10 @@ import {
   daysInMonth,
   endOfWeek,
   isIsoDate,
+  datePattern,
   monthWeeks,
+  numericFormatter,
+  parseDate,
   startOfWeek,
   today,
   weekStartFor,
@@ -145,5 +148,63 @@ describe(`date helpers (TZ=${process.env.TZ ?? 'unset'})`, () => {
     expect(canonicalLocale('en_US')).toBeUndefined();
     expect(canonicalLocale('')).toBeUndefined();
     expect(canonicalLocale(null)).toBeUndefined();
+  });
+  describe('typed dates', () => {
+    it.each([
+      ['en-US', '11/24/2026'],
+      ['en-US', '11-24-2026'],
+      ['en-US', '11.24.26'],
+      ['en-GB', '24/11/2026'],
+      ['en-GB', '24 11 2026'],
+      ['de', '24.11.2026'],
+      ['de', '24.11.2026.'],
+      ['ar', '٢٤/١١/٢٠٢٦'],
+      ['en-US', '2026-11-24'],
+      ['en-GB', '2026-11-24'],
+      ['de', '2026-11-24'],
+      ['en-GB', '2026/11/24'],
+    ])('reads %s "%s" as 2026-11-24', (locale, text) => {
+      expect(parseDate(text, locale)).toBe('2026-11-24');
+    });
+
+    it('reads one or two digit days and months in the locale order', () => {
+      expect(parseDate('1/2/2027', 'en-US')).toBe('2027-01-02');
+      expect(parseDate('1/2/2027', 'en-GB')).toBe('2027-02-01');
+      expect(parseDate('1.2.2027', 'de')).toBe('2027-02-01');
+      expect(parseDate('2027-2-1', 'en-US')).toBe('2027-02-01');
+    });
+
+    it('rejects text that is not a real date', () => {
+      for (const text of [
+        '',
+        'tomorrow',
+        '24/11',
+        '31/02/2026',
+        '29/02/2026',
+        '13/13/2026',
+        '24/11/202',
+        '1/2/3/4',
+        '123/1/2026',
+      ]) {
+        expect(parseDate(text, 'en-GB')).toBeUndefined();
+      }
+      expect(parseDate('29/02/2024', 'en-GB')).toBe('2024-02-29');
+    });
+
+    it('derives the hint pattern and the normalised format from the locale', () => {
+      expect(datePattern('en-US')).toBe('MM/DD/YYYY');
+      expect(datePattern('en-GB')).toBe('DD/MM/YYYY');
+      expect(datePattern('de')).toBe('DD.MM.YYYY');
+      // No invisible bidi marks in the Arabic pattern.
+      expect(datePattern('ar')).toBe('DD/MM/YYYY');
+      expect(numericFormatter('en-US')('2026-01-05')).toBe('01/05/2026');
+      expect(numericFormatter('de')('2026-01-05')).toBe('05.01.2026');
+    });
+
+    it('round-trips its own format in every locale tested', () => {
+      for (const locale of ['en-US', 'en-GB', 'de', 'ar', 'ar-EG', 'fr', 'ja']) {
+        expect(parseDate(numericFormatter(locale)('2026-12-31'), locale)).toBe('2026-12-31');
+      }
+    });
   });
 });

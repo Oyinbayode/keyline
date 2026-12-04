@@ -1,0 +1,165 @@
+/*
+ * The label, then the input with the calendar button over its inline end,
+ * then the format hint and the error, each on its own row. The calendar
+ * opens in a native popover in the top layer, placed inline by
+ * useAnchoredPopover, on the same surface as Menu and Combobox.
+ */
+.kl-date-picker {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kl-space-1) 0;
+  color: var(--kl-color-text);
+  font-family: var(--kl-font-family);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.kl-date-picker-label,
+.kl-date-picker-hint,
+.kl-date-picker-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.kl-date-picker-label {
+  font-weight: 500;
+}
+
+.kl-date-picker-hint,
+.kl-date-picker-error {
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+/* 7.0:1 (light) and 8.4:1 (dark) on the page. */
+.kl-date-picker-hint {
+  color: var(--kl-slate-11);
+}
+
+/* 5.1:1 (light) and 5.8:1 (dark) on the page; the words say what is wrong, not the colour. */
+.kl-date-picker-error {
+  color: var(--kl-danger-text);
+}
+
+.kl-date-picker-input {
+  box-sizing: border-box;
+  flex: 1;
+  min-inline-size: 12rem;
+  block-size: 2.25rem;
+  margin: 0;
+  padding-block: 0;
+  padding-inline: var(--kl-space-3) 2.25rem;
+  border: 1px solid var(--kl-slate-8);
+  border-radius: var(--kl-radius-md);
+  background-color: var(--kl-slate-1);
+  color: var(--kl-slate-12);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.kl-date-picker-input:focus-visible {
+  outline: var(--kl-focus-ring-width) solid transparent;
+  outline-offset: var(--kl-focus-ring-offset);
+  box-shadow: var(--kl-focus-ring);
+}
+
+/* A 2px danger border all round, drawn inside so nothing moves. */
+.kl-date-picker-input[aria-invalid='true'] {
+  border-color: var(--kl-danger);
+  box-shadow: inset 0 0 0 1px var(--kl-danger);
+}
+
+.kl-date-picker-input[aria-invalid='true']:focus-visible {
+  box-shadow:
+    inset 0 0 0 1px var(--kl-danger),
+    var(--kl-focus-ring);
+}
+
+.kl-date-picker-input:disabled {
+  border-color: var(--kl-slate-6);
+  color: var(--kl-slate-9);
+  cursor: not-allowed;
+}
+
+.kl-date-picker-trigger {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  margin-inline-start: -2.25rem;
+  border-radius: var(--kl-radius-md);
+  color: var(--kl-slate-11);
+  cursor: default;
+}
+
+/* A small calendar page drawn with borders, so forced colours keep it: a heavier top edge for the binding. */
+.kl-date-picker-trigger::before {
+  content: '';
+  box-sizing: border-box;
+  inline-size: 0.875rem;
+  block-size: 0.8125rem;
+  border: 1.5px solid currentColor;
+  border-block-start-width: 3.5px;
+  border-radius: 2px;
+}
+
+.kl-date-picker-trigger:hover:not(:disabled) {
+  color: var(--kl-slate-12);
+}
+
+.kl-date-picker-trigger:focus-visible {
+  outline: var(--kl-focus-ring-width) solid transparent;
+  outline-offset: calc(-1 * var(--kl-focus-ring-width));
+  box-shadow: inset 0 0 0 2px var(--kl-color-focus);
+}
+
+.kl-date-picker-trigger:disabled {
+  color: var(--kl-slate-9);
+}
+
+.kl-date-picker-content {
+  box-sizing: border-box;
+  max-inline-size: calc(100vw - 2 * var(--kl-space-2));
+  margin: var(--kl-space-1) 0;
+  padding: var(--kl-space-3);
+  border: 1px solid var(--kl-slate-6);
+  border-radius: var(--kl-radius-md);
+  background-color: var(--kl-slate-2);
+  box-shadow: var(--kl-shadow-floating);
+  color: var(--kl-slate-12);
+  opacity: 0;
+  transition:
+    opacity var(--kl-duration-fast) var(--kl-ease),
+    overlay var(--kl-duration-fast) allow-discrete,
+    display var(--kl-duration-fast) allow-discrete;
+}
+
+.kl-date-picker-content:popover-open {
+  opacity: 1;
+}
+
+@starting-style {
+  .kl-date-picker-content:popover-open {
+    opacity: 0;
+  }
+}
+
+/* The popover is the surface; the calendar inside it does not draw a second one. */
+.kl-date-picker-content > .kl-calendar {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+@media (forced-colors: active) {
+  .kl-date-picker-content {
+    border-color: CanvasText;
+  }
+
+  .kl-date-picker-trigger:focus-visible {
+    outline-color: Highlight;
+  }
+}

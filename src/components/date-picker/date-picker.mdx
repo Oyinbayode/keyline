@@ -1,0 +1,219 @@
+import { ArgTypes, Canvas, Meta } from '@storybook/addon-docs/blocks';
+import { Datasheet, ProofSheet, Status } from '../../../docs/blocks';
+import * as DatePickerStories from './date-picker.stories';
+
+<Meta of={DatePickerStories} />
+
+# Date picker
+
+<div className="kl-lede">
+  A text field for a date, with a calendar in a dialog beside it. Type the date or choose it.
+  Follows the{' '}
+  <a href="https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/">
+    WAI-ARIA APG Date Picker Dialog example
+  </a>
+  .
+</div>
+
+<Datasheet
+  entries={[
+    { label: 'Pattern', value: 'APG Date Picker Dialog' },
+    { label: 'Element', value: <code>{'<input type="text">'}</code> },
+    { label: 'Size', value: '4.86 kB (with Calendar)' },
+    { label: 'Automated tests', value: '7/7 automated' },
+    { label: 'Screen readers', value: 'Orca and TalkBack pending' },
+  ]}
+/>
+
+```tsx
+import { DatePicker } from '@oyinbayode/keyline/date-picker';
+import '@oyinbayode/keyline/styles.css';
+
+<DatePicker.Root name="departure" min="2026-01-01" onValueChange={setDeparture}>
+  <DatePicker.Label>Date of departure</DatePicker.Label>
+  <DatePicker.Input />
+  <DatePicker.Trigger />
+  <DatePicker.Content />
+</DatePicker.Root>;
+```
+
+## Problem
+
+Date pickers fail people in more ways than almost any other control:
+
+- **Typing is forbidden.** The input is read-only and the only way in is a calendar that takes thirty presses to reach a date two years away. Someone who knows their date of birth cannot just type it.
+- **One format, and it is not yours.** The field wants `MM/DD/YYYY` from a reader in London, rejects `24.11.2026` from one in Berlin, and never says which format it wants.
+- **Typed text thrown away.** A date the field does not like is cleared on blur, with no message. The user does not know what was wrong, and has to type it again.
+- **A button called "Calendar".** It never says what is chosen, so a screen reader user has to leave the button to find out, or opens the calendar to check.
+- **A popup that leaks focus.** <kbd>Tab</kbd> walks out of the calendar into the page behind it, <kbd>Esc</kbd> does nothing, and after a day is chosen focus lands at the top of the page.
+- **<kbd>Esc</kbd> closes the wrong thing.** Inside a modal dialog, <kbd>Esc</kbd> on the calendar closes the whole dialog and loses everything typed in it.
+- **Portalled away.** The calendar is rendered at the end of `<body>`, outside a modal dialog's top layer, so it is behind the backdrop or blocked by `inert`.
+- **Off by one day.** The value is a `Date` at local midnight, sent as UTC, and arrives on the server as the day before.
+
+## Solution
+
+- **An ordinary text field.** `DatePicker.Input` is a plain `<input type="text">` named by a real `<label>`. Type the date in your locale's numeric order with any common separator (`/`, `.`, `-`, space), with one or two digit days and months; ISO (`2026-11-24`) is always accepted, and so are Arabic-Indic digits. A two-digit year is read as 20xx.
+- **The format is shown, not guessed.** The field order and separator come from `Intl.DateTimeFormat(...).formatToParts`: "Format: MM/DD/YYYY" in en-US, "DD/MM/YYYY" in en-GB, "DD.MM.YYYY" in de. The hint is visible under the field and tied to it with `aria-describedby`.
+- **Typed text is never cleared.** On blur or <kbd>Enter</kbd>, a valid date is rewritten in the locale's format. Text that is not a date, or is outside `min` and `max`, or is unavailable, stays as typed; the input gets `aria-invalid="true"` and a plain-language message ("Enter a date on or after 1 January 2026.") is shown, added to `aria-describedby` and read once through a polite live region. The value becomes `''` until the text is fixed, and the same message is set with `setCustomValidity`, so a form will not submit it.
+- **A trigger that says what is chosen.** "Choose date" with nothing chosen, "Change date, 24 November 2026" once a date is set, as in the APG example. Both strings are props for translation.
+- **A dialog that keeps focus.** `DatePicker.Content` is `role="dialog"` with `aria-modal="true"` and a name. On open, focus goes to the chosen day, else today, else the first available day. <kbd>Tab</kbd> and <kbd>Shift</kbd> + <kbd>Tab</kbd> cycle between the month buttons and the grid. <kbd>Esc</kbd> closes it and returns focus to the trigger. Choosing a day fills the input, closes the dialog and returns focus to the trigger.
+- **Esc closes only the calendar.** The dialog handles <kbd>Esc</kbd> itself and stops it, so inside a Keyline Dialog the first <kbd>Esc</kbd> closes the calendar and the second the dialog.
+- **In the top layer without a portal.** The calendar is an `auto` native popover anchored to the input with CSS anchor positioning (a measured placement where that is missing). It stays in the DOM where it is written, so it works inside a modal `<dialog>`; it flips above the input when there is no room and lines up with the inline start, so the right edge under `dir="rtl"`. A click outside closes it.
+- **The Calendar inside.** The full [Calendar](?path=/docs/components-calendar--docs) keyboard model, one tab stop, `aria-disabled` unavailable days, today's crop marks and the keyboard ring. Each opening starts on the month of the date.
+- **ISO strings in and out.** `value`, `min`, `max` and `isDateUnavailable` use `YYYY-MM-DD`; with `name`, a hidden input submits it. Nothing depends on the time zone.
+
+## Examples
+
+### Basic
+
+<ProofSheet figure={1} title="Basic">
+  <Canvas of={DatePickerStories.Basic} />
+</ProofSheet>
+
+### Limits and unavailable days
+
+Type 06/12/2026 (a Sunday) or 20/01/2027 (after `max`) to see the messages.
+
+<ProofSheet figure={2} title="Limits and unavailable days">
+  <Canvas of={DatePickerStories.Limits} />
+</ProofSheet>
+
+### Locales
+
+<ProofSheet figure={3} title="Locales">
+  <Canvas of={DatePickerStories.Locales} />
+</ProofSheet>
+
+### Controlled
+
+<ProofSheet figure={4} title="Controlled">
+  <Canvas of={DatePickerStories.Controlled} />
+</ProofSheet>
+
+### Disabled
+
+<ProofSheet figure={5} title="Disabled">
+  <Canvas of={DatePickerStories.Disabled} />
+</ProofSheet>
+
+### Right to left
+
+Arabic, with the hint, error, trigger, dialog and month button names translated.
+
+<ProofSheet figure={6} title="Right to left">
+  <Canvas of={DatePickerStories.RightToLeft} />
+</ProofSheet>
+
+### Inside a dialog
+
+<ProofSheet figure={7} title="Inside a dialog">
+  <Canvas of={DatePickerStories.InsideDialog} />
+</ProofSheet>
+
+## Props
+
+`DatePicker.Root` renders a `<div>` around the parts, the hint, the error message and the hidden form input. `DatePicker.Label` renders a `<label>`, `DatePicker.Input` an `<input>`, `DatePicker.Trigger` a `<button>`, and `DatePicker.Content` a `<div role="dialog" popover="auto">` holding a `Calendar`. Each part passes other props (`className`, `style`, `aria-*`, `data-*`, event handlers, `ref`) to its element. Give `DatePicker.Content` Calendar parts as children to replace the default header and grid, for example to translate the month buttons.
+
+Styling hooks: `aria-invalid` on the input, `aria-expanded` on the trigger, `:popover-open` on the dialog, `.kl-date-picker-hint` and `.kl-date-picker-error`, and the Calendar's own hooks inside.
+
+<ArgTypes of={DatePickerStories} />
+
+| Part                 | Prop                | Type                                    | Default                            |
+| -------------------- | ------------------- | --------------------------------------- | ---------------------------------- |
+| `DatePicker.Root`    | `value`             | `string` (`YYYY-MM-DD`)                 |                                    |
+| `DatePicker.Root`    | `defaultValue`      | `string`                                | `''` (none)                        |
+| `DatePicker.Root`    | `onValueChange`     | `(value: string) => void`               |                                    |
+| `DatePicker.Root`    | `open`              | `boolean`                               |                                    |
+| `DatePicker.Root`    | `onOpenChange`      | `(open: boolean) => void`               |                                    |
+| `DatePicker.Root`    | `min`, `max`        | `string` (`YYYY-MM-DD`)                 |                                    |
+| `DatePicker.Root`    | `isDateUnavailable` | `(date: string) => boolean`             |                                    |
+| `DatePicker.Root`    | `locale`            | `string` (BCP 47)                       | nearest `lang`, else the browser's |
+| `DatePicker.Root`    | `weekStartsOn`      | `0`–`6` (0 is Sunday)                   | the locale's, else Monday          |
+| `DatePicker.Root`    | `name`              | `string`                                |                                    |
+| `DatePicker.Root`    | `disabled`          | `boolean`                               | `false`                            |
+| `DatePicker.Root`    | `required`          | `boolean`                               | `false`                            |
+| `DatePicker.Root`    | `formatHint`        | `(pattern: string) => ReactNode`        | "Format: DD/MM/YYYY"               |
+| `DatePicker.Root`    | `errorMessage`      | `(error: DatePickerError) => string`    | English messages (see Solution)    |
+| `DatePicker.Trigger` | `chooseLabel`       | `string`                                | `'Choose date'`                    |
+| `DatePicker.Trigger` | `changeLabel`       | `(date: string) => string`              | "Change date, 24 November 2026"    |
+| `DatePicker.Content` | `aria-label`        | `string`                                | `'Choose date'`                    |
+| `DatePicker.Content` | `side`, `align`     | `'top' \| 'bottom'`, `'start' \| 'end'` | `'bottom'`, `'start'`              |
+
+`DatePickerError` is `{ reason: 'invalid' | 'min' | 'max' | 'unavailable'; text: string; date?: string }`.
+
+## Keyboard
+
+| Where    | Key                                                            | Action                                                                                              |
+| -------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Input    | Typing                                                         | Edits the text. Nothing is parsed until the field is left.                                          |
+| Input    | <kbd>Enter</kbd>                                               | Reads the text: a valid date is reformatted, anything else shows an error. In a form, also submits. |
+| Trigger  | <kbd>Enter</kbd> / <kbd>Space</kbd>                            | Opens the calendar with focus on the chosen day, else today.                                        |
+| Calendar | <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd>            | By day and week (Left and Right swap in RTL).                                                       |
+| Calendar | <kbd>Home</kbd> / <kbd>End</kbd>                               | First / last day of the week.                                                                       |
+| Calendar | <kbd>Page Up</kbd> / <kbd>Page Down</kbd> (+ <kbd>Shift</kbd>) | Previous / next month (year).                                                                       |
+| Calendar | <kbd>Enter</kbd> / <kbd>Space</kbd>                            | Chooses the day, fills the input, closes, focus back on the trigger.                                |
+| Calendar | <kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd>             | Cycles between the month buttons and the grid.                                                      |
+| Calendar | <kbd>Esc</kbd>                                                 | Closes without choosing; focus back on the trigger.                                                 |
+
+## Screen reader output
+
+What the [Guidepup virtual screen reader](https://www.guidepup.dev/docs/virtual) announces, asserted in `date-picker.screen-reader.test.tsx`:
+
+| Moment                        | Announcement                                                                    |
+| ----------------------------- | ------------------------------------------------------------------------------- |
+| <kbd>Tab</kbd> to the input   | "textbox, Departure, 24/11/2026, Format: DD/MM/YYYY"                            |
+| <kbd>Tab</kbd> to the trigger | "button, Change date, 24 November 2026, not expanded, has popup dialog"         |
+| …with no date                 | "button, Choose date, not expanded, has popup dialog"                           |
+| <kbd>Enter</kbd> on it        | "dialog, Choose date, modal", then "button, Tuesday, 24 November 2026"          |
+| Choosing the 25th             | "button, Change date, 25 November 2026, not expanded, has popup dialog"         |
+| Leaving "31/02/2026"          | "polite: Enter a date as DD/MM/YYYY, for example 25/11/2026.", once             |
+| Back to the input             | "textbox, Departure, 31/02/2026, Format: DD/MM/YYYY Enter a date as …, invalid" |
+
+## What's tested
+
+| Check                                                                                                                                    | Environment                                                      | Status                     |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------- |
+| Parsing in en-US, en-GB, de and ISO; format patterns; under TZ UTC+14, UTC−11 and America/Los_Angeles                                    | Vitest                                                           | <Status value="pass" />    |
+| Typed entry, errors, trigger names, opening, Tab cycling, choosing, Esc, light dismiss, forms, controlled                                | Vitest + Testing Library, jsdom (visibility-only popover stub)   | <Status value="pass" />    |
+| axe-core, 0 violations: closed, invalid, open, disabled RTL                                                                              | vitest-axe (axe-core 4.14), jsdom                                | <Status value="pass" />    |
+| Every key, Tab cycling, focus across month changes, typed entry and errors, form submission and blocking                                 | Playwright, Chromium and Firefox                                 | <Status value="pass" />    |
+| Pointer (including a slow click on the open trigger), placement on anchor positioning and the measured fallback, inside a Keyline Dialog | Playwright, Chromium and Firefox                                 | <Status value="pass" />    |
+| RTL by `dir` alone, ring after keys and not on hover, reduced motion, forced colours                                                     | Playwright, Chromium and Firefox (forced colours: Chromium only) | <Status value="pass" />    |
+| Announced input, hint, trigger name, dialog, chosen day, error                                                                           | Guidepup virtual screen reader                                   | <Status value="pass" />    |
+| axe-core on every story, light and dark themes                                                                                           | Playwright + @axe-core/playwright, Chromium and Firefox          | <Status value="pass" />    |
+| Manual: Orca + Firefox                                                                                                                   | Linux desktop                                                    | <Status value="pending" /> |
+| Manual: TalkBack + Chrome                                                                                                                | Android                                                          | <Status value="pending" /> |
+
+Not tested yet: NVDA, JAWS, Narrator, VoiceOver (macOS and iOS), Safari, real Windows High Contrast, and mobile virtual keyboards.
+
+### Manual checklist (Orca + Firefox, TalkBack + Chrome)
+
+Run against the [Keyboard test fixture](?path=/story/components-date-picker--keyboard-fixture) story and record results in `docs/manual-testing.md`.
+
+1. Tab from "Before" to "Date of departure". Expect the label, an edit field, and "Format: DD/MM/YYYY".
+2. Type "31/02/2026" and press Tab. Expect the error message once, and the field announced as invalid when you come back to it.
+3. Fix it to "24/11/2026" and Tab to the button. Expect "Change date, 24 November 2026".
+4. Press Enter. Expect a dialog named "Choose date" and "Tuesday, 24 November 2026".
+5. Press Page Down, then Enter. Expect "Change date, 24 December 2026" with focus back on the button.
+6. Open it again and press Esc. Expect focus back on the button and the date unchanged.
+7. TalkBack: double-tap the button, swipe to a day, double-tap it. Expect the field to fill.
+8. Visual: hint, error, invalid border, dialog surface, chosen day, today's marks and the ring are clear in both themes.
+
+## Bundle size
+
+Measured by `size-limit` (minified + brotli, React excluded):
+
+| Import                                                         | Size    |
+| -------------------------------------------------------------- | ------- |
+| `import { DatePicker } from '@oyinbayode/keyline/date-picker'` | 4.86 kB |
+| `import { DatePicker } from '@oyinbayode/keyline'`             | 4.89 kB |
+| `@oyinbayode/keyline/styles.css` (tokens + all components)     | 4.45 kB |
+
+## Known limitations
+
+- **Gregorian, single date.** No ranges, no time of day, no other calendars, one month at a time.
+- **Two-digit years are 20xx.** "1/2/99" is 2099, not 1999.
+- **Numeric formats only.** Month names ("24 Nov 2026") are not parsed.
+- **The value empties while the text is invalid.** `onValueChange('')` is called; the typed text stays for the user to fix.
+- **The format hint uses D, M and Y.** Pass `formatHint` to translate the letters.
+- **Custom content in the dialog.** Tab cycling covers buttons only; links or inputs added to `DatePicker.Content` are not in the cycle.

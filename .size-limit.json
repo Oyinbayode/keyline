@@ -63,6 +63,20 @@
     "limit": "3.4 kB"
   },
   {
+    "name": "@oyinbayode/keyline: DatePicker",
+    "path": "dist/index.js",
+    "import": "{ DatePicker }",
+    "ignore": ["react", "react-dom"],
+    "limit": "5 kB"
+  },
+  {
+    "name": "@oyinbayode/keyline/date-picker",
+    "path": "dist/date-picker.js",
+    "import": "{ DatePicker }",
+    "ignore": ["react", "react-dom"],
+    "limit": "5 kB"
+  },
+  {
     "name": "@oyinbayode/keyline: Dialog",
     "path": "dist/index.js",
     "import": "{ Dialog }",

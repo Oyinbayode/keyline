@@ -151,3 +151,63 @@ export function canonicalLocale(tag: string | null | undefined): string | undefi
     return undefined;
   }
 }
+
+const numericOptions: Intl.DateTimeFormatOptions = {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+};
+
+/** The locale's numeric date, e.g. 11/24/2026 (en-US), 24/11/2026 (en-GB), 24.11.2026 (de). */
+export function numericFormatter(locale: string): (iso: string) => string {
+  return dateFormatter(locale, numericOptions);
+}
+
+function numericParts(locale: string): Intl.DateTimeFormatPart[] {
+  return new Intl.DateTimeFormat(locale, {
+    ...numericOptions,
+    calendar: 'gregory',
+    timeZone: 'UTC',
+  }).formatToParts(0);
+}
+
+/**
+ * The locale's numeric format as a pattern for a hint: "MM/DD/YYYY" (en-US),
+ * "DD/MM/YYYY" (en-GB), "DD.MM.YYYY" (de). Bidi marks in the separators are dropped.
+ */
+export function datePattern(locale: string): string {
+  const letters: Partial<Record<Intl.DateTimeFormatPartTypes, string>> = {
+    day: 'DD',
+    month: 'MM',
+    year: 'YYYY',
+  };
+  return numericParts(locale)
+    .map(({ type, value }) => letters[type] ?? value.replace(/[‎‏؜]/g, ''))
+    .join('');
+}
+
+/**
+ * Reads a typed date leniently: the locale's field order with any separator,
+ * one or two digit days and months, two-digit years as 20xx, Arabic-Indic
+ * digits, and always year-first ISO (2026-11-24, or 2026/11/24). Returns the
+ * ISO date, or undefined when the text is not a real date.
+ */
+export function parseDate(text: string, locale: string): string | undefined {
+  // Arabic-Indic (U+0660–9) and Extended Arabic-Indic (U+06F0–9) digits end in their value.
+  const numbers = text
+    .replace(/[٠-٩۰-۹]/g, (digit) => String(digit.charCodeAt(0) & 15))
+    .split(/\D+/)
+    .filter(Boolean);
+  if (numbers.length !== 3) return undefined;
+  const order =
+    numbers[0]?.length === 4
+      ? ['year', 'month', 'day']
+      : numericParts(locale)
+          .map(({ type }) => type)
+          .filter((type) => type !== 'literal');
+  const field = (type: string) => numbers[order.indexOf(type)] ?? '';
+  const [year, month, day] = [field('year'), field('month'), field('day')];
+  if (![2, 4].includes(year.length) || month.length > 2 || day.length > 2) return undefined;
+  const iso = `${year.length === 2 ? `20${year}` : year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+  return isIsoDate(iso) ? iso : undefined;
+}

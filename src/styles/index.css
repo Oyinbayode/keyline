@@ -3,6 +3,7 @@
 @import '../components/tabs/tabs.css';
 @import '../components/calendar/calendar.css';
 @import '../components/combobox/combobox.css';
+@import '../components/date-picker/date-picker.css';
 @import '../components/dialog/dialog.css';
 @import '../components/menu/menu.css';
 @import '../components/toast/toast.css';

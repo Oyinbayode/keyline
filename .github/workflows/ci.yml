@@ -28,7 +28,7 @@ jobs:
       - run: pnpm format:check
       - run: pnpm typecheck
       - run: pnpm test
-      # The date helpers and Calendar again, far east (UTC+14), far west (UTC−11) and with US daylight saving.
+      # The date helpers, Calendar and DatePicker again, far east (UTC+14), far west (UTC−11) and with US daylight saving.
       - run: pnpm test:tz
       - run: pnpm build
       - run: pnpm size
