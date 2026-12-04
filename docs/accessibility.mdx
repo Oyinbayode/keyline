@@ -1,0 +1,82 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Datasheet, Status } from './blocks';
+
+<Meta title="Accessibility statement" />
+
+# Accessibility statement
+
+<div className="kl-lede">
+  What Keyline aims for, what was checked and how, what was never checked, and how to report a
+  barrier.
+</div>
+
+<Datasheet
+  entries={[
+    { label: 'Target', value: 'WCAG 2.2 AA' },
+    { label: 'Patterns', value: 'WAI-ARIA APG' },
+    { label: 'Browsers tested', value: 'Chromium 156, Firefox 157' },
+    { label: 'Manual passes', value: '2 of 16 recorded' },
+    { label: 'Last full run', value: '2026-12-04' },
+  ]}
+/>
+
+## Conformance target
+
+Keyline targets [WCAG 2.2](https://www.w3.org/TR/WCAG22/) Level AA, and each component follows its [WAI-ARIA Authoring Practices](https://www.w3.org/WAI/ARIA/apg/) pattern. This is a target, not a claim of conformance. Nobody outside the project has audited it, and 14 of the 16 manual screen reader passes are still pending.
+
+What supports the target, criterion by criterion:
+
+| WCAG 2.2 criterion                                                                       | What checks it                                                                                                                                              |
+| ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [2.1.1 Keyboard](https://www.w3.org/WAI/WCAG22/Understanding/keyboard)                   | A Playwright spec per component drives every key in the APG pattern, in Chromium and Firefox                                                                |
+| [2.1.2 No Keyboard Trap](https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap)   | Playwright: Esc closes every menu, list and calendar, and Tab leaves every widget; a modal Dialog holds focus by design and closes with Esc                 |
+| [2.4.3 Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order)             | Playwright: one tab stop for Tabs and Calendar, focus kept across month changes, focus returned to the trigger when a Menu, Dialog or Date picker closes    |
+| [2.4.7 Focus Visible](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible)         | Playwright: a ring on keyboard focus for Switch, Tabs, Menu, Combobox, Calendar and Date picker; Calendar checks the ring at 3:1 or more on every day state |
+| [1.4.3 Contrast (Minimum)](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum) | axe-core on every story, in the light and dark themes, in Chromium and Firefox                                                                              |
+| [1.4.1 Use of Color](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color)           | Playwright in emulated forced colours (Chromium): on, selected, chosen and active states stay distinguishable when the browser replaces the colours         |
+| [4.1.2 Name, Role, Value](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value)   | axe-core in jsdom and in the browser; the Guidepup virtual screen reader reads role, name and state                                                         |
+| [4.1.3 Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages)     | Guidepup: each toast and each Combobox result count is announced once                                                                                       |
+| [2.2.1 Timing Adjustable](https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable) | Unit and Playwright: toasts last at least 5 seconds, pause on hover and focus, and never time out when they have an action                                  |
+
+Reduced motion and right-to-left layouts are also tested in Playwright for every component.
+
+## Test matrix
+
+Counts are tests in each component's own files, from `pnpm test` and `pnpm test:e2e`. Playwright also runs axe-core on every story in both themes, the right-to-left checks and a load test for every docs page, which are not counted here.
+
+| Component   | Unit and axe, jsdom | Guidepup | Playwright, per browser | Orca + Firefox                     | TalkBack + Chrome          |
+| ----------- | ------------------- | -------- | ----------------------- | ---------------------------------- | -------------------------- |
+| Switch      | 25                  | 2        | 9                       | <Status value="pass" /> 2026-11-20 | <Status value="pending" /> |
+| Tabs        | 36                  | 3        | 15                      | <Status value="pass" /> 2026-11-20 | <Status value="pending" /> |
+| Dialog      | 31                  | 3        | 17                      | <Status value="pending" />         | <Status value="pending" /> |
+| Menu        | 40                  | 5        | 32                      | <Status value="pending" />         | <Status value="pending" /> |
+| Combobox    | 46                  | 6        | 28                      | <Status value="pending" />         | <Status value="pending" /> |
+| Calendar    | 45                  | 5        | 27                      | <Status value="pending" />         | <Status value="pending" /> |
+| Date picker | 40                  | 5        | 30                      | <Status value="pending" />         | <Status value="pending" /> |
+| Toast       | 39                  | 4        | 19                      | <Status value="pending" />         | <Status value="pending" /> |
+
+Both recorded passes used Orca 46.1, Firefox 158 and Ubuntu 24.04, against Keyline 0.2.0. The date code (`src/utils/dates.ts`, Calendar and Date picker) also runs under three time zones with `pnpm test:tz`: UTC+14, UTC−11 and America/Los_Angeles.
+
+The full manual checklists and every recorded result are in [docs/manual-testing.md](https://github.com/Oyinbayode/keyline/blob/main/docs/manual-testing.md). [docs/manual-testing-quickstart.md](https://github.com/Oyinbayode/keyline/blob/main/docs/manual-testing-quickstart.md) is the short version for running the pending passes in one sitting.
+
+## Never tested
+
+- Safari, or any WebKit browser.
+- VoiceOver (macOS or iOS), NVDA, JAWS and Narrator.
+- Real Windows High Contrast. Forced colours are emulated in Chromium only; Firefox cannot emulate them.
+- A real input method editor (IME). Combobox composition is tested with synthetic key events.
+- Mobile virtual keyboards.
+- A browser without the Popover API. Menu, Combobox and Date picker do not open there.
+
+The Guidepup virtual screen reader checks the accessibility tree. It does not show how a real screen reader words or orders what it says, which is why the manual passes exist and why pending ones are listed as pending.
+
+## Report an accessibility bug
+
+[Open an issue on GitHub](https://github.com/Oyinbayode/keyline/issues/new) and include:
+
+1. The component and the Keyline version.
+2. The browser, the operating system and any assistive technology, each with its version.
+3. What you did, as keys or gestures.
+4. What you heard or saw, and what you expected.
+
+If you can, reproduce it on the component's "Keyboard test fixture" story, so the report starts from the same markup the tests use.

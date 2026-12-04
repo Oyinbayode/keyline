@@ -62,7 +62,7 @@ const preview: Preview = {
     docs: { container: KeylineDocsContainer },
     a11y: { test: 'error' },
     options: {
-      storySort: { order: ['Introduction', 'Tokens', 'Components'] },
+      storySort: { order: ['Introduction', 'Accessibility statement', 'Tokens', 'Components'] },
     },
   },
 };
