@@ -25,6 +25,7 @@ export interface MenuRootProps {
    * Esc, Tab, choosing an item, a click outside, or the trigger again.
    */
   onOpenChange?: (open: boolean) => void;
+  /** The trigger and the content. */
   children?: ReactNode;
 }
 
@@ -61,12 +62,11 @@ export interface MenuItemProps extends ItemBaseProps {
   shortcut?: string;
 }
 
-/*
- * Checkbox and radio items are controlled only: what they show is app state
- * (a view setting, a sort order) that already lives outside the menu.
- */
 export interface MenuCheckboxItemProps extends ItemBaseProps {
-  checked: boolean;
+  /** Controlled checked state. Pair with `onCheckedChange`. */
+  checked?: boolean;
+  /** Checked on first render when uncontrolled. Default `false`. */
+  defaultChecked?: boolean;
   /** Called with the new state when the item is activated. */
   onCheckedChange?: (checked: boolean) => void;
 }
@@ -75,13 +75,16 @@ export interface MenuRadioGroupProps extends Omit<
   ComponentPropsWithRef<'div'>,
   'role' | 'defaultValue' | 'aria-labelledby'
 > {
-  /** The value of the checked item. */
-  value: string;
+  /** Controlled value of the checked item. Pair with `onValueChange`. */
+  value?: string;
+  /** Value of the item checked on first render when uncontrolled. Default: none. */
+  defaultValue?: string;
   /** Called with the activated item's value. */
   onValueChange?: (value: string) => void;
 }
 
 export interface MenuRadioItemProps extends ItemBaseProps {
+  /** Identifies the item within its `Menu.RadioGroup`. */
   value: string;
 }
 
@@ -107,7 +110,7 @@ interface GroupContextValue {
 
 interface RadioContextValue {
   value: string;
-  onValueChange: ((value: string) => void) | undefined;
+  setValue: (value: string) => void;
 }
 
 const MenuContext = createContext<MenuContextValue | null>(null);
@@ -336,14 +339,25 @@ function Item({ onSelect, ...itemProps }: MenuItemProps) {
   );
 }
 
-function CheckboxItem({ checked, onCheckedChange, ...itemProps }: MenuCheckboxItemProps) {
+function CheckboxItem({
+  checked: checkedProp,
+  defaultChecked = false,
+  onCheckedChange,
+  ...itemProps
+}: MenuCheckboxItemProps) {
+  const [checked, setChecked] = useControllableState({
+    value: checkedProp,
+    defaultValue: defaultChecked,
+    onChange: onCheckedChange,
+    name: 'Menu.CheckboxItem',
+  });
   return (
     <ItemBase
       {...itemProps}
       role="menuitemcheckbox"
       checked={checked}
       onActivate={() => {
-        onCheckedChange?.(!checked);
+        setChecked(!checked);
         return false;
       }}
     />
@@ -367,9 +381,20 @@ function Group({ className, children, ...divProps }: MenuGroupProps) {
   );
 }
 
-function RadioGroup({ value, onValueChange, ...groupProps }: MenuRadioGroupProps) {
+function RadioGroup({
+  value: valueProp,
+  defaultValue = '',
+  onValueChange,
+  ...groupProps
+}: MenuRadioGroupProps) {
+  const [value, setValue] = useControllableState({
+    value: valueProp,
+    defaultValue,
+    onChange: onValueChange,
+    name: 'Menu.RadioGroup',
+  });
   return (
-    <RadioContext value={{ value, onValueChange }}>
+    <RadioContext value={{ value, setValue }}>
       <Group {...groupProps} />
     </RadioContext>
   );
@@ -383,7 +408,7 @@ function RadioItem({ value, ...itemProps }: MenuRadioItemProps) {
       role="menuitemradio"
       checked={radio.value === value}
       onActivate={() => {
-        radio.onValueChange?.(value);
+        radio.setValue(value);
         return false;
       }}
     />

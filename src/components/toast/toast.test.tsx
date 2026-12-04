@@ -5,7 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { stubDialogOpenState } from '../../../tests/stub-dialog';
 import { Dialog } from '../dialog/dialog';
-import type { ToastApi, ToastOptions, ToastProviderProps } from './toast';
+import type {
+  ToastAction,
+  ToastActionOptions,
+  ToastApi,
+  ToastOptions,
+  ToastProviderProps,
+} from './toast';
 import { Toast, ToastProvider, useToast } from './toast';
 
 stubDialogOpenState();
@@ -283,6 +289,20 @@ describe('Toast', () => {
 
       expect(onUndo).toHaveBeenCalledOnce();
       expect(toasts()).toHaveLength(0);
+    });
+
+    it('still takes an action typed with the deprecated ToastAction name', () => {
+      const onUndo = vi.fn();
+      // ToastAction shipped in 0.2.0; it stays as an alias of ToastActionOptions so that code compiles.
+      // eslint-disable-next-line @typescript-eslint/no-deprecated
+      const legacy: ToastAction = { label: 'Undo', onClick: onUndo };
+      const action: ToastActionOptions = legacy;
+      renderProvider();
+      show({ title: 'Message archived', action });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+
+      expect(onUndo).toHaveBeenCalledOnce();
     });
 
     it('dismisses one toast by id, or all without one', () => {

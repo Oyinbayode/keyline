@@ -37,13 +37,13 @@ Size is minified + brotli, React excluded, importing from the component's own en
 | Switch      | [Switch](https://www.w3.org/WAI/ARIA/apg/patterns/switch/)                                                                           | 624 B   | 750 B  | [Switch](https://oyinbayode.github.io/keyline/?path=/docs/components-switch--docs)           |
 | Tabs        | [Tabs](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/)                                                                               | 1.6 kB  | 1.6 kB | [Tabs](https://oyinbayode.github.io/keyline/?path=/docs/components-tabs--docs)               |
 | Dialog      | [Dialog (Modal)](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)                                                             | 1.58 kB | 1.6 kB | [Dialog](https://oyinbayode.github.io/keyline/?path=/docs/components-dialog--docs)           |
-| Menu        | [Menu Button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/)                                                                 | 2.57 kB | 2.6 kB | [Menu](https://oyinbayode.github.io/keyline/?path=/docs/components-menu--docs)               |
-| Combobox    | [Combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/)                                                                       | 3.23 kB | 3.4 kB | [Combobox](https://oyinbayode.github.io/keyline/?path=/docs/components-combobox--docs)       |
-| Calendar    | [Date Picker Dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/), the grid                    | 2.38 kB | 3.2 kB | [Calendar](https://oyinbayode.github.io/keyline/?path=/docs/components-calendar--docs)       |
-| Date picker | [Date Picker Dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/)                              | 4.86 kB | 5 kB   | [Date picker](https://oyinbayode.github.io/keyline/?path=/docs/components-date-picker--docs) |
+| Menu        | [Menu Button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/)                                                                 | 2.6 kB  | 2.9 kB | [Menu](https://oyinbayode.github.io/keyline/?path=/docs/components-menu--docs)               |
+| Combobox    | [Combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/)                                                                       | 3.32 kB | 3.4 kB | [Combobox](https://oyinbayode.github.io/keyline/?path=/docs/components-combobox--docs)       |
+| Calendar    | [Date Picker Dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/), the grid                    | 2.42 kB | 3.2 kB | [Calendar](https://oyinbayode.github.io/keyline/?path=/docs/components-calendar--docs)       |
+| Date picker | [Date Picker Dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/)                              | 4.92 kB | 5 kB   | [Date picker](https://oyinbayode.github.io/keyline/?path=/docs/components-date-picker--docs) |
 | Toast       | [Alert](https://www.w3.org/WAI/ARIA/apg/patterns/alert/) + [WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages) | 2.35 kB | 2.4 kB | [Toast](https://oyinbayode.github.io/keyline/?path=/docs/components-toast--docs)             |
 
-Date picker's size includes the Calendar inside it. The whole library from `@oyinbayode/keyline` is 12.57 kB (budget 15 kB), `@oyinbayode/keyline/primitives` is 2.69 kB (budget 3 kB) and `styles.css` is 4.45 kB (budget 5 kB).
+Date picker's size includes the Calendar inside it. The whole library from `@oyinbayode/keyline` is 12.67 kB (budget 15 kB), `@oyinbayode/keyline/primitives` is 2.69 kB (budget 3 kB) and `styles.css` is 4.47 kB (budget 5 kB).
 
 ## What was tested, and what was not
 
@@ -53,16 +53,16 @@ Counts from a full local run on 2026-12-04. CI runs the same commands on every p
 
 | Layer                                                                                                             | Command              | Result                                     |
 | ----------------------------------------------------------------------------------------------------------------- | -------------------- | ------------------------------------------ |
-| Behaviour and axe-core (0 violations) in jsdom, with Vitest and Testing Library                                   | `pnpm test`          | 397 tests in 17 files, all pass            |
-| Guidepup virtual screen reader: role, name, state and live region announcements                                   | `pnpm test`          | 33 tests in 8 files, all pass              |
-| Date code under UTC+14, UTC−11 and America/Los_Angeles                                                            | `pnpm test:tz`       | 125 tests in each zone, all pass           |
-| Keyboard, pointer, focus, RTL, reduced motion, forced colours, axe on every story in both themes, every docs page | `pnpm test:e2e`      | 718 tests: 709 pass, 9 skipped (see below) |
+| Behaviour and axe-core (0 violations) in jsdom, with Vitest and Testing Library                                   | `pnpm test`          | 417 tests in 17 files, all pass            |
+| Guidepup virtual screen reader: role, name, state and live region announcements                                   | `pnpm test`          | 35 tests in 8 files, all pass              |
+| Date code under UTC+14, UTC−11 and America/Los_Angeles                                                            | `pnpm test:tz`       | 136 tests in each zone, all pass           |
+| Keyboard, pointer, focus, RTL, reduced motion, forced colours, axe on every story in both themes, every docs page | `pnpm test:e2e`      | 748 tests: 739 pass, 9 skipped (see below) |
 | Size budgets                                                                                                      | `pnpm size`          | 19 entries, all within budget              |
 | Exports and types for every entry point (publint, arethetypeswrong)                                               | `pnpm check:package` | No problems                                |
 
 `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm build` and `pnpm build:storybook` also pass.
 
-Browsers: Chromium 156 and Firefox 157, as shipped with Playwright 1.64.1. Firefox cannot emulate forced colours, so those 9 tests run in Chromium only; they are the skipped ones. In the full run, 3 Menu stories in Firefox timed out while loading (45 s limit) and passed when rerun; the 709 counts them as passing.
+Browsers: Chromium 156 and Firefox 157, as shipped with Playwright 1.64.1. Firefox cannot emulate forced colours, so those 9 tests run in Chromium only; they are the skipped ones.
 
 ### Manual screen reader passes
 
@@ -171,14 +171,14 @@ Collected from the component pages, which explain each one.
 - **Switch:** disabled switches are not focusable; no `required` or validation state.
 - **Tabs:** disabled tabs are not focusable; no overflow handling; no <kbd>Delete</kbd> key for deletable tabs; tab values become part of element ids.
 - **Dialog:** modal only; <kbd>Tab</kbd> after the last control goes to the browser toolbar before it wraps; content stays mounted while closed; no exit animation in Firefox; scroll lock is on the root element only.
-- **Menu:** no submenus, context menus or menubar; no press-drag-release; `shortcut` is display text only; checkbox and radio items are controlled only.
+- **Menu:** no submenus, context menus or menubar; no press-drag-release; `shortcut` is display text only.
 - **Combobox:** single selection; no inline autocomplete; cannot create new options; no virtualised lists.
 - **Calendar and Date picker:** Gregorian only; one date, with no ranges or time; one month at a time; years 0001–9999. Date picker reads numeric formats only, treats two-digit years as 20xx, and cycles <kbd>Tab</kbd> between buttons only.
 - **Toast:** only Keyline dialogs are tracked, so a modal from another library makes the landmark inert; the close button's "Dismiss:" prefix is English; no swipe to dismiss, by design.
 
 ## Decisions I would revisit
 
-- **Budgets set at the ceiling shaped the API.** Menu's checkbox and radio items are controlled only, and its items carry no `data-state`, partly to stay under 2.6 kB ([#11](https://github.com/Oyinbayode/keyline/pull/11)). Date picker cycles <kbd>Tab</kbd> between buttons only, which saved the 160 B that put it over 5 kB ([#16](https://github.com/Oyinbayode/keyline/pull/16)). Tabs measures 1.6 kB against a 1.6 kB budget. I would set each budget from a measured baseline plus a margin, and let a missing feature win over a few bytes.
+- **Budgets set at the ceiling shaped the API.** Menu shipped its checkbox and radio items controlled only, and its items carry no `data-state`, partly to stay under 2.6 kB ([#11](https://github.com/Oyinbayode/keyline/pull/11)). The controlled-only items were an inconsistency the 1.0 API could not keep, so they now take `defaultChecked` and `defaultValue` like every other stateful part, and Menu's budget went to 2.9 kB to pay for it. Date picker cycles <kbd>Tab</kbd> between buttons only, which saved the 160 B that put it over 5 kB ([#16](https://github.com/Oyinbayode/keyline/pull/16)). Tabs measures 1.6 kB against a 1.6 kB budget. I would set each budget from a measured baseline plus a margin, and let a missing feature win over a few bytes.
 - **Dialog follows the browser for <kbd>Tab</kbd>, not the APG.** After the last control, focus goes to the browser toolbar and then back to the first control, where the APG wraps directly ([#4](https://github.com/Oyinbayode/keyline/pull/4)). Focus never reaches the page behind, and I chose not to build a focus trap on top of `showModal()`. Whether screen reader users find the detour confusing is a question for the pending manual passes.
 - **Toast only knows about Keyline dialogs.** The notifications landmark moves into an open Keyline Dialog so it is not made inert ([#5](https://github.com/Oyinbayode/keyline/pull/5)). A modal from any other source still hides it. Watching for any open modal `<dialog>` would cover more apps.
 - **Shared CSS lives in one component's file.** The visually hidden class that Combobox's live region needs comes from `toast.css` ([#12](https://github.com/Oyinbayode/keyline/pull/12)), so Combobox needs the full `styles.css`. It belongs in a shared base file.

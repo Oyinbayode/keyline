@@ -188,6 +188,58 @@ test.describe('Calendar pointer', () => {
   });
 });
 
+test.describe('Calendar disabled', () => {
+  test.beforeEach(async ({ page }) => {
+    await openStory(page, 'disabled', 'theme:light');
+    await page.getByRole('button', { name: 'Previous month' }).focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+  });
+
+  test('days stay focusable and readable, but the month and the date cannot change', async ({
+    page,
+  }) => {
+    expect(await focusedDate(page)).toBe('2026-11-24');
+    await expect(page.getByRole('grid')).toHaveAttribute('aria-disabled', 'true');
+    await expect(day(page, '2026-11-24')).toHaveAttribute('aria-disabled', 'true');
+
+    await page.keyboard.press('ArrowRight');
+    expect(await focusedDate(page)).toBe('2026-11-25');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('PageDown');
+    await page.keyboard.press('ArrowDown');
+    expect(await focusedDate(page)).toBe('2026-11-25');
+    await expect(heading(page)).toHaveText('November 2026');
+
+    // Forced: Playwright will not click an aria-disabled element otherwise.
+    await day(page, '2026-11-10').click({ force: true });
+    await page.getByRole('button', { name: 'Next month' }).click({ force: true });
+    await expect(heading(page)).toHaveText('November 2026');
+    await expect(page.locator('[aria-selected="true"] [data-date]')).toHaveAttribute(
+      'data-date',
+      '2026-11-24',
+    );
+  });
+
+  test('days are dimmed without the strike, and keyboard focus keeps a 3:1 ring', async ({
+    page,
+  }) => {
+    await page.keyboard.press('ArrowRight');
+    const surface = await page
+      .locator('.kl-calendar')
+      .evaluate((element) => getComputedStyle(element).backgroundColor);
+    const style = await day(page, '2026-11-25').evaluate((element) => {
+      const computed = getComputedStyle(element);
+      return { colour: computed.color, line: computed.textDecorationLine };
+    });
+    expect(style).toEqual({ colour: 'rgb(86, 104, 138)', line: 'none' });
+
+    const focused = await ring(day(page, '2026-11-25'));
+    expect(focused).toMatchObject({ style: 'solid', width: '2px' });
+    expect(contrast(focused.colour, surface)).toBeGreaterThanOrEqual(3);
+  });
+});
+
 test.describe('Calendar display', () => {
   test('leaves days of neighbouring months as empty cells and marks today with crop marks', async ({
     page,

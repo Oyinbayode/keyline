@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { SubmitEvent } from 'react';
 import { createRef, useState } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
@@ -128,6 +129,41 @@ describe('Combobox', () => {
       expect(input()).toHaveClass('kl-combobox-input', 'field');
       expect(input()).toHaveAttribute('placeholder', 'Pick one');
       expect(listbox()).toHaveClass('kl-combobox-content', 'list');
+    });
+
+    it('warns in development when the input has no accessible name', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      render(
+        <Combobox.Root>
+          <Combobox.Input />
+        </Combobox.Root>,
+      );
+
+      expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('no accessible name'));
+    });
+
+    it.each([
+      ['a Combobox.Label', <Combobox.Label key="label">Fruit</Combobox.Label>, {}],
+      ['aria-label', null, { 'aria-label': 'Fruit' }],
+      [
+        'aria-labelledby',
+        <span key="name" id="fruit-name">
+          Fruit
+        </span>,
+        { 'aria-labelledby': 'fruit-name' },
+      ],
+    ])('does not warn when named by %s', (_, label, inputProps) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      render(
+        <Combobox.Root>
+          {label}
+          <Combobox.Input {...inputProps} />
+        </Combobox.Root>,
+      );
+
+      expect(warn).not.toHaveBeenCalled();
     });
 
     it('throws a clear error outside Combobox.Root', () => {
@@ -610,6 +646,57 @@ describe('Combobox', () => {
       expect(input()).toHaveValue('Lagos');
     });
 
+    it('opens on first render with defaultOpen, with nothing active', () => {
+      render(<Example defaultOpen />);
+
+      expect(isPopoverOpen(listbox())).toBe(true);
+      expect(input()).toHaveAttribute('aria-expanded', 'true');
+      expect(input()).not.toHaveAttribute('aria-activedescendant');
+    });
+
+    it('marks the input required, so an empty combobox blocks its form', async () => {
+      render(
+        <form aria-label="Order">
+          <Example name="fruit" required />
+        </form>,
+      );
+      const form = screen.getByRole<HTMLFormElement>('form');
+
+      expect(input()).toBeRequired();
+      expect(form.checkValidity()).toBe(false);
+
+      await typeInto('{ArrowDown}{Enter}');
+
+      expect(form.checkValidity()).toBe(true);
+    });
+
+    it('in a form, Enter with no active option settles the text before the form submits', async () => {
+      const onValueChange = vi.fn();
+      const onSubmit = vi.fn((event: SubmitEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        return Object.fromEntries(new FormData(event.currentTarget));
+      });
+      render(
+        <form aria-label="Order" onSubmit={onSubmit}>
+          <Example name="fruit" required onValueChange={onValueChange} />
+          <button type="submit">Order</button>
+        </form>,
+      );
+      const form = screen.getByRole<HTMLFormElement>('form');
+
+      // Text that names no option is undone, so `required` sees an empty input.
+      await typeInto('ch{Enter}');
+      expect(input()).toHaveValue('');
+      expect(form.checkValidity()).toBe(false);
+      expect(onSubmit).not.toHaveBeenCalled();
+
+      // Text that names an option exactly chooses it, as leaving the input would.
+      await typeInto('banana{Enter}');
+      expect(onValueChange).toHaveBeenCalledExactlyOnceWith('banana');
+      expect(input()).toHaveValue('Banana');
+      expect(onSubmit).toHaveLastReturnedWith({ fruit: 'banana' });
+    });
+
     it('submits the selected value through a hidden input', () => {
       const { container } = render(<Example name="fruit" defaultValue="date" />);
 
@@ -624,6 +711,30 @@ describe('Combobox', () => {
       expect(input()).toBeDisabled();
       expect(screen.getByRole('button', { name: 'Show suggestions' })).toBeDisabled();
       expect(container.querySelector('input[type="hidden"]')).toBeDisabled();
+    });
+  });
+
+  describe('placement', () => {
+    it('passes side and align to the anchored list', async () => {
+      vi.spyOn(CSS, 'supports').mockImplementation((property) =>
+        property.startsWith('anchor-name'),
+      );
+      render(
+        <Combobox.Root>
+          <Combobox.Label>Fruit</Combobox.Label>
+          <Combobox.Input />
+          <Combobox.Content side="top" align="end">
+            <Combobox.Option value="apple">Apple</Combobox.Option>
+          </Combobox.Content>
+        </Combobox.Root>,
+      );
+
+      await typeInto('{ArrowDown}');
+
+      const { style } = listbox();
+      expect(style.getPropertyValue('inset-block-end')).toBe('anchor(start)');
+      expect(style.getPropertyValue('inset-inline-end')).toBe('anchor(self-end)');
+      expect(style.getPropertyValue('min-inline-size')).toBe('anchor-size(width)');
     });
   });
 

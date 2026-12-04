@@ -126,6 +126,11 @@
   text-decoration: line-through 1px;
 }
 
+/* Disabled dims every day; the strike would no longer single out the unavailable ones, so it goes. */
+.kl-calendar[data-disabled] .kl-calendar-day {
+  text-decoration: none;
+}
+
 /* Today: crop marks 3px outside each corner, so they read on the surface whether or not the day is chosen. */
 .kl-calendar-day[aria-current='date']::before {
   --kl-crop: var(--kl-blue-9);

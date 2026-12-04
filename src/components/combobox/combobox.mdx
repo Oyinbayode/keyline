@@ -16,7 +16,7 @@ import * as ComboboxStories from './combobox.stories';
   entries={[
     { label: 'Pattern', value: 'APG Combobox (list autocomplete)' },
     { label: 'Element', value: <code>{'<input role="combobox">'}</code> },
-    { label: 'Size', value: '3.23 kB' },
+    { label: 'Size', value: '3.32 kB' },
     { label: 'Automated tests', value: '8/8 automated' },
     { label: 'Screen readers', value: 'Orca and TalkBack pending' },
   ]}
@@ -66,9 +66,9 @@ An autocomplete is an input with a list under it, and it is one of the easiest c
 - **IME-safe.** No key is acted on while `isComposing` is true, so composing text with an input method works as it does in a plain input.
 - **Leaving tidies up.** On blur the list closes. Text that names an option exactly (ignoring case and accents) chooses it; empty text clears the choice; anything else goes back to the chosen option's text, or to empty.
 - **Filtering that forgives accents.** The default filter matches anywhere in the option's text, ignoring case and diacritics, so "cafe" finds "Café" and "cote" finds "Côte d’Ivoire". The matching characters get the print motif's keyline, a 2px underline in blue-9, on a real `<mark>`. Pass `filter` to match differently, or `filter={false}` when the options come already filtered from a server.
-- **In the top layer, beside the input.** The list is a manual native popover, because focus must stay in the input, anchored with CSS anchor positioning: under the input, at least as wide as it, lined up with its inline start edge (the right under `dir="rtl"`), and flipped above when there is no room. It works inside a Keyline Dialog, where <kbd>Esc</kbd> closes the list, then clears the text, and only then closes the dialog.
+- **In the top layer, beside the input.** The list is a manual native popover, because focus must stay in the input, anchored with CSS anchor positioning: under the input, at least as wide as it, lined up with its inline start edge (the right under `dir="rtl"`), and flipped above when there is no room. `side` and `align` on `Combobox.Content` change the preferred side and edge, as on Menu and Date picker. It works inside a Keyline Dialog, where <kbd>Esc</kbd> closes the list, then clears the text, and only then closes the dialog.
 - **A value set from outside shows its text.** When a parent changes `value` (a reset button, saved data loaded later), the input shows the new option's text, or nothing when the value is cleared, and the list is not filtered by the old text. If that option has not rendered yet, the input updates when it does.
-- **Forms.** With `name`, a hidden input submits the chosen option's value, not the typed text.
+- **Forms.** With `name`, a hidden input submits the chosen option's value, not the typed text. In a form, <kbd>Enter</kbd> with no active option settles the text the way leaving the input does before the browser submits, so the submitted value matches what the input shows. With `required`, the input is a native required field, so a form with no option chosen does not submit and the browser says why, as with Date picker.
 
 ## Examples
 
@@ -112,23 +112,39 @@ With `filter={false}` the combobox shows whatever options it is given. Here a ti
   <Canvas of={ComboboxStories.InAForm} />
 </ProofSheet>
 
+### Required
+
+Press Order with nothing chosen: the browser stops the form and points at the input. Text that names no option is undone before the form checks it.
+
+<ProofSheet figure={7} title="Required">
+  <Canvas of={ComboboxStories.Required} />
+</ProofSheet>
+
 ### Disabled
 
-<ProofSheet figure={7} title="Disabled">
+<ProofSheet figure={8} title="Disabled">
   <Canvas of={ComboboxStories.Disabled} />
+</ProofSheet>
+
+### Placement
+
+`side="top"` and `align="end"` open the list above the input, lined up with its inline end edge. The options here are wider than the input, so the edge shows. Near the edge of the viewport it still flips.
+
+<ProofSheet figure={9} title="Placement">
+  <Canvas of={ComboboxStories.Placement} />
 </ProofSheet>
 
 ### Right to left
 
 With the result count translated through `resultsMessage`.
 
-<ProofSheet figure={8} title="Right to left">
+<ProofSheet figure={10} title="Right to left">
   <Canvas of={ComboboxStories.RightToLeft} />
 </ProofSheet>
 
 ### Inside a dialog
 
-<ProofSheet figure={9} title="Inside a dialog">
+<ProofSheet figure={11} title="Inside a dialog">
   <Canvas of={ComboboxStories.InsideDialog} />
 </ProofSheet>
 
@@ -149,31 +165,37 @@ Styling hooks: `data-active="keyboard" | "pointer"` on the active option (only `
 | `Combobox.Root`    | `defaultInputValue`  | `string`                                       | the selected option's text            |
 | `Combobox.Root`    | `onInputValueChange` | `(inputValue: string) => void`                 |                                       |
 | `Combobox.Root`    | `open`               | `boolean`                                      |                                       |
+| `Combobox.Root`    | `defaultOpen`        | `boolean`                                      | `false`                               |
 | `Combobox.Root`    | `onOpenChange`       | `(open: boolean) => void`                      |                                       |
 | `Combobox.Root`    | `filter`             | `(optionText, inputValue) => boolean \| false` | contains, ignoring case and accents   |
 | `Combobox.Root`    | `name`               | `string`                                       |                                       |
 | `Combobox.Root`    | `disabled`           | `boolean`                                      | `false`                               |
+| `Combobox.Root`    | `required`           | `boolean`                                      | `false`                               |
 | `Combobox.Root`    | `resultsMessage`     | `(count: number) => string`                    | "No results", "1 result", "3 results" |
 | `Combobox.Trigger` | `aria-label`         | `string`                                       | `'Show suggestions'`                  |
+| `Combobox.Content` | `side`               | `'bottom' \| 'top'`                            | `'bottom'`                            |
+| `Combobox.Content` | `align`              | `'start' \| 'end'`                             | `'start'`                             |
 | `Combobox.Option`  | `value`              | `string`                                       | (required)                            |
 | `Combobox.Option`  | `textValue`          | `string`                                       | `children`, when a string             |
 | `Combobox.Option`  | `disabled`           | `boolean`                                      | `false`                               |
 
-Render a `Combobox.Label`: it names both the input and the list. Each `Combobox.Group` needs a `Combobox.GroupLabel`.
+Render a `Combobox.Label`: it names both the input and the list. Without one, and without `aria-label` or `aria-labelledby` on the input, a development build warns in the console. Each `Combobox.Group` needs a `Combobox.GroupLabel`.
+
+`defaultOpen` shows the list on first render. It does not move focus to the input, and the list then closes the way any open list does: on a choice, <kbd>Esc</kbd>, <kbd>Tab</kbd>, the button, or focus leaving the input.
 
 ## Keyboard
 
-| Key                                                           | Action                                                                                      |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Typing                                                        | Opens the list and filters it. No option becomes active.                                    |
-| <kbd>↓</kbd>                                                  | Opens the list on the first option, or moves to the next one, wrapping.                     |
-| <kbd>↑</kbd>                                                  | Opens the list on the last option, or moves to the previous one, wrapping.                  |
-| <kbd>Alt</kbd> + <kbd>↓</kbd>                                 | Opens the list without moving.                                                              |
-| <kbd>Alt</kbd> + <kbd>↑</kbd>                                 | Closes the list.                                                                            |
-| <kbd>Enter</kbd>                                              | Chooses the active option, fills the input and closes. With no active option, does nothing. |
-| <kbd>Esc</kbd>                                                | Closes the list; on a closed list, clears the input. Otherwise left for a dialog.           |
-| <kbd>Home</kbd> / <kbd>End</kbd>, <kbd>←</kbd> / <kbd>→</kbd> | Move the caret in the input.                                                                |
-| <kbd>Tab</kbd>                                                | Closes the list without choosing, and moves on.                                             |
+| Key                                                           | Action                                                                                                                                                          |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Typing                                                        | Opens the list and filters it. No option becomes active.                                                                                                        |
+| <kbd>↓</kbd>                                                  | Opens the list on the first option, or moves to the next one, wrapping.                                                                                         |
+| <kbd>↑</kbd>                                                  | Opens the list on the last option, or moves to the previous one, wrapping.                                                                                      |
+| <kbd>Alt</kbd> + <kbd>↓</kbd>                                 | Opens the list without moving.                                                                                                                                  |
+| <kbd>Alt</kbd> + <kbd>↑</kbd>                                 | Closes the list.                                                                                                                                                |
+| <kbd>Enter</kbd>                                              | Chooses the active option, fills the input and closes. With no active option, does nothing; in a form, settles the text as leaving would, and the form submits. |
+| <kbd>Esc</kbd>                                                | Closes the list; on a closed list, clears the input. Otherwise left for a dialog.                                                                               |
+| <kbd>Home</kbd> / <kbd>End</kbd>, <kbd>←</kbd> / <kbd>→</kbd> | Move the caret in the input.                                                                                                                                    |
+| <kbd>Tab</kbd>                                                | Closes the list without choosing, and moves on.                                                                                                                 |
 
 The button beside the input is skipped by <kbd>Tab</kbd> (`tabIndex={-1}`), as in the APG examples: everything it does is on the keyboard already.
 
@@ -200,8 +222,8 @@ The virtual screen reader reports the active option as "active descendant Apple"
 | ARIA wiring; filtering, marking, every key, blur rules, IME composition, pointer, count timing, forms, controlled, outside value changes | Vitest + Testing Library, jsdom (with a visibility-only popover stub) | <Status value="pass" />    |
 | axe-core, 0 violations: closed, open with active, selected and disabled options, groups, no results, disabled                            | vitest-axe (axe-core 4.14), jsdom                                     | <Status value="pass" />    |
 | Keyboard: typing, arrows with wrap, Alt+arrows, Enter, Esc, Home/End caret, Tab, scroll into view, composition                           | Playwright, Chromium and Firefox                                      | <Status value="pass" />    |
-| Pointer: press on an option keeps focus, the button, click outside; form submission; live count once                                     | Playwright, Chromium and Firefox                                      | <Status value="pass" />    |
-| Placement and flipping, on CSS anchor positioning and on the measured fallback; inside a Keyline Dialog                                  | Playwright, Chromium and Firefox                                      | <Status value="pass" />    |
+| Pointer: press on an option keeps focus, the button, click outside; form submission, `required`; live count once                         | Playwright, Chromium and Firefox                                      | <Status value="pass" />    |
+| Placement, `side` and `align`, flipping, on CSS anchor positioning and on the measured fallback; inside a Keyline Dialog                 | Playwright, Chromium and Firefox                                      | <Status value="pass" />    |
 | RTL by `dir` alone, the match keyline, keyboard-only ring, reduced motion, forced colours                                                | Playwright, Chromium and Firefox (forced colours: Chromium only)      | <Status value="pass" />    |
 | Announced role, name, value, state, active option and result count                                                                       | Guidepup virtual screen reader                                        | <Status value="pass" />    |
 | axe-core on every story, light and dark themes                                                                                           | Playwright + @axe-core/playwright, Chromium and Firefox               | <Status value="pass" />    |
@@ -230,9 +252,9 @@ Measured by `size-limit` (minified + brotli, React excluded):
 
 | Import                                                     | Size    |
 | ---------------------------------------------------------- | ------- |
-| `import { Combobox } from '@oyinbayode/keyline/combobox'`  | 3.23 kB |
-| `import { Combobox } from '@oyinbayode/keyline'`           | 3.23 kB |
-| `@oyinbayode/keyline/styles.css` (tokens + all components) | 4.45 kB |
+| `import { Combobox } from '@oyinbayode/keyline/combobox'`  | 3.32 kB |
+| `import { Combobox } from '@oyinbayode/keyline'`           | 3.32 kB |
+| `@oyinbayode/keyline/styles.css` (tokens + all components) | 4.47 kB |
 
 ## Known limitations
 

@@ -9,7 +9,9 @@ import {
   useRef,
   useState,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { composeRefs } from '../../primitives/compose-refs';
+import type { PopoverAlign, PopoverSide } from '../../primitives/use-anchored-popover';
 import { useAnchoredPopover } from '../../primitives/use-anchored-popover';
 import { useControllableState } from '../../primitives/use-controllable-state';
 import { useId } from '../../primitives/use-id';
@@ -32,9 +34,17 @@ export interface ComboboxRootProps extends Omit<
   inputValue?: string;
   /** Text in the input on first render. Default: the selected option's text. */
   defaultInputValue?: string;
+  /** Called with the text in the input whenever it changes: typing, choosing an option, or clearing. */
   onInputValueChange?: (inputValue: string) => void;
   /** Controlled open state of the list. Pair with `onOpenChange`. */
   open?: boolean;
+  /** List open on first render when uncontrolled. Default `false`. */
+  defaultOpen?: boolean;
+  /**
+   * Called with the requested state: `true` from typing, the arrow keys or
+   * the button; `false` from choosing, Esc, Tab, Alt+Up, the button again,
+   * or leaving the input.
+   */
   onOpenChange?: (open: boolean) => void;
   /**
    * Which options to show for the typed text. Default: options whose text
@@ -44,7 +54,10 @@ export interface ComboboxRootProps extends Omit<
   filter?: ComboboxFilter | false;
   /** Submits the selected value with a form, through a hidden input. */
   name?: string;
+  /** The input and the button cannot be used, and nothing is submitted with a form. */
   disabled?: boolean;
+  /** An option must be chosen before the form submits. */
+  required?: boolean;
   /**
    * The live announcement once typing settles, for localisation. Default:
    * "No results", "1 result", "3 results".
@@ -61,6 +74,7 @@ export type ComboboxInputProps = Omit<
   | 'value'
   | 'defaultValue'
   | 'disabled'
+  | 'required'
   | 'aria-expanded'
   | 'aria-controls'
   | 'aria-autocomplete'
@@ -75,15 +89,21 @@ export interface ComboboxTriggerProps extends Omit<
   'aria-label'?: string;
 }
 
-export type ComboboxContentProps = Omit<
+export interface ComboboxContentProps extends Omit<
   ComponentPropsWithRef<'div'>,
   'role' | 'id' | 'popover' | 'onToggle' | 'aria-labelledby'
->;
+> {
+  /** Which side of the input the list opens on; it flips when there is no room. Default `'bottom'`. */
+  side?: PopoverSide;
+  /** Which inline edge of the input it lines up with; mirrors in RTL. Default `'start'`. */
+  align?: PopoverAlign;
+}
 
 export interface ComboboxOptionProps extends Omit<
   ComponentPropsWithRef<'div'>,
   'role' | 'id' | 'aria-selected' | 'aria-disabled'
 > {
+  /** Identifies the option: what `onValueChange` receives and the form submits. */
   value: string;
   /** Shown, and announced as unavailable, but cannot be chosen. */
   disabled?: boolean;
@@ -106,6 +126,7 @@ interface ComboboxContextValue {
   /** Whether the keyboard, not the pointer, made the active option active: only then is it ringed. */
   activeByKeyboard: boolean;
   disabled: boolean;
+  required: boolean;
   count: number;
   filter: ComboboxFilter | false;
   inputRef: RefObject<HTMLInputElement | null>;
@@ -186,10 +207,12 @@ function Root({
   defaultInputValue,
   onInputValueChange,
   open: openProp,
+  defaultOpen = false,
   onOpenChange,
   filter = contains,
   name,
   disabled = false,
+  required = false,
   resultsMessage = defaultResultsMessage,
   className,
   children,
@@ -209,7 +232,7 @@ function Root({
   });
   const [open, setOpen] = useControllableState({
     value: openProp,
-    defaultValue: false,
+    defaultValue: defaultOpen,
     onChange: onOpenChange,
     name: 'Combobox',
   });
@@ -284,6 +307,7 @@ function Root({
     activeValue: active?.value ?? null,
     activeByKeyboard: active?.byKeyboard ?? false,
     disabled,
+    required,
     count,
     filter,
     inputRef,
@@ -347,6 +371,22 @@ function Input({ className, onChange, onKeyDown, onBlur, ref, ...inputProps }: C
   const { baseId, open, activeValue, inputRef, listRef, setOpen, close, setActiveValue } = context;
   const composedRef = useMemo(() => composeRefs(inputRef, ref), [inputRef, ref]);
 
+  useEffect(() => {
+    // Same inline guard as Switch, so production builds drop the warning.
+    if (typeof process === 'undefined' || process.env.NODE_ENV === 'production') return;
+    const input = inputRef.current;
+    if (
+      input &&
+      !input.labels?.length &&
+      !input.getAttribute('aria-label')?.trim() &&
+      !input.hasAttribute('aria-labelledby')
+    ) {
+      console.warn(
+        'Keyline: Combobox.Input has no accessible name, so screen readers announce only "combobox". Render a Combobox.Label, or pass aria-label / aria-labelledby.',
+      );
+    }
+  }, [inputRef]);
+
   return (
     <input
       autoComplete="off"
@@ -357,6 +397,7 @@ function Input({ className, onChange, onKeyDown, onBlur, ref, ...inputProps }: C
       role="combobox"
       value={context.inputValue}
       disabled={context.disabled}
+      required={context.required}
       aria-expanded={open}
       aria-controls={`${baseId}-list`}
       aria-autocomplete="list"
@@ -392,6 +433,13 @@ function Input({ className, onChange, onKeyDown, onBlur, ref, ...inputProps }: C
           // Nothing is active until the user arrows to it, so Enter never picks an option they did not choose.
           event.preventDefault();
           items[active]?.click();
+        } else if (key === 'Enter' && event.currentTarget.form) {
+          /*
+           * Not prevented: the form still submits, with the text settled as
+           * leaving would settle it. Flushed now, because Firefox submits
+           * before React's own update reaches the inputs.
+           */
+          flushSync(context.settle);
         } else if (key === 'Escape') {
           // Esc closes the list, then clears the text; with neither, it is left for a dialog to close.
           if (open) close();
@@ -448,7 +496,15 @@ function Trigger({
   );
 }
 
-function Content({ className, onPointerDown, ref, children, ...divProps }: ComboboxContentProps) {
+function Content({
+  side,
+  align,
+  className,
+  onPointerDown,
+  ref,
+  children,
+  ...divProps
+}: ComboboxContentProps) {
   const { baseId, open, activeValue, count, listRef, inputRef, setOpen, setCount } =
     useComboboxContext('Content');
   const popover = useAnchoredPopover<HTMLDivElement>({
@@ -457,6 +513,8 @@ function Content({ className, onPointerDown, ref, children, ...divProps }: Combo
     anchorRef: inputRef,
     // Manual: focus stays in the input, and the input's blur closes the list.
     mode: 'manual',
+    side,
+    align,
     matchAnchorWidth: true,
   });
   const composedRef = useMemo(

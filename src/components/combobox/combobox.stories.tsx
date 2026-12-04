@@ -46,6 +46,7 @@ const meta = {
   component: Combobox.Root,
   argTypes: {
     disabled: { control: 'boolean' },
+    required: { control: 'boolean' },
     onValueChange: { action: 'valueChange' },
     onInputValueChange: { action: 'inputValueChange' },
     onOpenChange: { action: 'openChange' },
@@ -200,6 +201,48 @@ function FormExample() {
 export const InAForm: Story = {
   name: 'In a form',
   render: () => <FormExample />,
+};
+
+function RequiredExample() {
+  const [submitted, setSubmitted] = useState('nothing yet');
+  return (
+    <form
+      className="kl-example-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        setSubmitted(JSON.stringify(Object.fromEntries(new FormData(event.currentTarget))));
+      }}
+    >
+      <FruitCombobox name="fruit" required />
+      <button type="submit">Order</button>
+      <p className="kl-example-output">Submitted: {submitted}</p>
+    </form>
+  );
+}
+
+export const Required: Story = {
+  render: () => <RequiredExample />,
+};
+
+export const Placement: Story = {
+  name: 'Placement',
+  render: () => (
+    <Combobox.Root>
+      <Combobox.Label>Shipping speed</Combobox.Label>
+      <Combobox.Input />
+      <Combobox.Trigger />
+      <Combobox.Content side="top" align="end">
+        <Combobox.Option value="standard">
+          Standard delivery, 3 to 5 working days, tracked
+        </Combobox.Option>
+        <Combobox.Option value="express">
+          Express delivery, next working day before noon
+        </Combobox.Option>
+        <Combobox.Option value="collect">Collect from a parcel locker near you</Combobox.Option>
+        <Combobox.Empty>No speed matches.</Combobox.Empty>
+      </Combobox.Content>
+    </Combobox.Root>
+  ),
 };
 
 export const Disabled: Story = {

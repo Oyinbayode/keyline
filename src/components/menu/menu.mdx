@@ -20,7 +20,7 @@ import * as MenuStories from './menu.stories';
   entries={[
     { label: 'Pattern', value: 'APG Menu Button' },
     { label: 'Element', value: <code>{'<div role="menu" popover>'}</code> },
-    { label: 'Size', value: '2.57 kB' },
+    { label: 'Size', value: '2.6 kB' },
     { label: 'Automated tests', value: '8/8 automated' },
     { label: 'Screen readers', value: 'Orca and TalkBack pending' },
   ]}
@@ -95,15 +95,23 @@ Checkbox and radio items stay open when activated, so several settings can be ch
   <Canvas of={MenuStories.RadioItems} />
 </ProofSheet>
 
+### Uncontrolled items
+
+`defaultChecked` and `defaultValue` let the menu keep the state itself, for settings nothing else reads. The menu stays mounted while closed, so the state survives closing it.
+
+<ProofSheet figure={4} title="Uncontrolled items">
+  <Canvas of={MenuStories.Uncontrolled} />
+</ProofSheet>
+
 ### Groups, labels and separators
 
-<ProofSheet figure={4} title="Groups, labels and separators">
+<ProofSheet figure={5} title="Groups, labels and separators">
   <Canvas of={MenuStories.Groups} />
 </ProofSheet>
 
 ### Disabled items
 
-<ProofSheet figure={5} title="Disabled items">
+<ProofSheet figure={6} title="Disabled items">
   <Canvas of={MenuStories.Disabled} />
 </ProofSheet>
 
@@ -111,13 +119,13 @@ Checkbox and radio items stay open when activated, so several settings can be ch
 
 An `onSelect` that calls `event.preventDefault()` keeps the menu open, here for repeated zoom steps.
 
-<ProofSheet figure={6} title="Keeping the menu open">
+<ProofSheet figure={7} title="Keeping the menu open">
   <Canvas of={MenuStories.KeepOpen} />
 </ProofSheet>
 
 ### Controlled
 
-<ProofSheet figure={7} title="Controlled">
+<ProofSheet figure={8} title="Controlled">
   <Canvas of={MenuStories.Controlled} />
 </ProofSheet>
 
@@ -125,19 +133,19 @@ An `onSelect` that calls `event.preventDefault()` keeps the menu open, here for 
 
 `side` (`'bottom'` or `'top'`) and `align` (`'start'` or `'end'`, logical) say where the menu prefers to go. Near the edge of the viewport it flips to the other side or edge rather than being cut off.
 
-<ProofSheet figure={8} title="Placement and flipping">
+<ProofSheet figure={9} title="Placement and flipping">
   <Canvas of={MenuStories.Placement} />
 </ProofSheet>
 
 ### Right to left
 
-<ProofSheet figure={9} title="Right to left">
+<ProofSheet figure={10} title="Right to left">
   <Canvas of={MenuStories.RightToLeft} />
 </ProofSheet>
 
 ### Inside a dialog
 
-<ProofSheet figure={10} title="Inside a dialog">
+<ProofSheet figure={11} title="Inside a dialog">
   <Canvas of={MenuStories.InsideDialog} />
 </ProofSheet>
 
@@ -145,24 +153,26 @@ An `onSelect` that calls `event.preventDefault()` keeps the menu open, here for 
 
 `Menu.Root` renders no element. `Menu.Trigger` renders `<button type="button">`; `Menu.Content` a `<div role="menu" popover="auto">`; items, groups, labels and separators render `<div>`s. Each part passes other props (`className`, `style`, `aria-*`, `data-*`, event handlers, `ref`) to its element. An `onClick` on the trigger or an item that calls `event.preventDefault()` cancels the open or the activation.
 
-`Menu.CheckboxItem` and `Menu.RadioGroup` are controlled only: what they show is app state that already lives outside the menu. A `Menu.Label` inside a `Menu.Group` or `Menu.RadioGroup` names that group.
+`Menu.CheckboxItem` and `Menu.RadioGroup` work like every other stateful part: pass `checked` or `value` with its change handler to control them, or `defaultChecked` or `defaultValue` to let the menu keep the state. Activating the radio item that is already checked does not call `onValueChange`. A `Menu.Label` inside a `Menu.Group` or `Menu.RadioGroup` names that group.
 
 Styling hooks: `data-state="open" | "closed"` on the trigger and the menu, `:popover-open` on the open menu, `aria-checked` and `aria-disabled` on items, and `:focus` (the fill) and `:focus-visible` (the ring) on the active item.
 
 <ArgTypes of={MenuStories} />
 
-| Part                | Prop              | Type                         | Default    |
-| ------------------- | ----------------- | ---------------------------- | ---------- |
-| `Menu.Content`      | `side`            | `'bottom' \| 'top'`          | `'bottom'` |
-| `Menu.Content`      | `align`           | `'start' \| 'end'`           | `'start'`  |
-| `Menu.Item`         | `onSelect`        | `(event) => void`            |            |
-| `Menu.Item`         | `shortcut`        | `string`                     |            |
-| `Menu.Item` (all)   | `disabled`        | `boolean`                    | `false`    |
-| `Menu.CheckboxItem` | `checked`         | `boolean`                    | (required) |
-| `Menu.CheckboxItem` | `onCheckedChange` | `(checked: boolean) => void` |            |
-| `Menu.RadioGroup`   | `value`           | `string`                     | (required) |
-| `Menu.RadioGroup`   | `onValueChange`   | `(value: string) => void`    |            |
-| `Menu.RadioItem`    | `value`           | `string`                     | (required) |
+| Part                | Prop              | Type                         | Default     |
+| ------------------- | ----------------- | ---------------------------- | ----------- |
+| `Menu.Content`      | `side`            | `'bottom' \| 'top'`          | `'bottom'`  |
+| `Menu.Content`      | `align`           | `'start' \| 'end'`           | `'start'`   |
+| `Menu.Item`         | `onSelect`        | `(event) => void`            |             |
+| `Menu.Item`         | `shortcut`        | `string`                     |             |
+| `Menu.Item` (all)   | `disabled`        | `boolean`                    | `false`     |
+| `Menu.CheckboxItem` | `checked`         | `boolean`                    |             |
+| `Menu.CheckboxItem` | `defaultChecked`  | `boolean`                    | `false`     |
+| `Menu.CheckboxItem` | `onCheckedChange` | `(checked: boolean) => void` |             |
+| `Menu.RadioGroup`   | `value`           | `string`                     |             |
+| `Menu.RadioGroup`   | `defaultValue`    | `string`                     | `''` (none) |
+| `Menu.RadioGroup`   | `onValueChange`   | `(value: string) => void`    |             |
+| `Menu.RadioItem`    | `value`           | `string`                     | (required)  |
 
 ## Keyboard
 
@@ -198,18 +208,18 @@ The virtual screen reader counts positions among items of the same role, and sta
 
 ## What's tested
 
-| Check                                                                                                          | Environment                                                           | Status                     |
-| -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------- |
-| ARIA wiring; open, focus and activation from the keyboard and pointer; typeahead; state sync; refs             | Vitest + Testing Library, jsdom (with a visibility-only popover stub) | <Status value="pass" />    |
-| axe-core, 0 violations: closed, open with a disabled item and shortcut, checkbox and radio groups              | vitest-axe (axe-core 4.14), jsdom                                     | <Status value="pass" />    |
-| Keyboard: open keys, arrows with wrap, Home/End, typeahead, Esc, Tab and Shift+Tab, Enter and Space activation | Playwright, Chromium and Firefox                                      | <Status value="pass" />    |
-| Pointer: hover focus, click outside, slow click on the trigger, one menu at a time                             | Playwright, Chromium and Firefox                                      | <Status value="pass" />    |
-| Placement, flipping at the viewport edge and scroll, on CSS anchor positioning and on the measured fallback    | Playwright, Chromium and Firefox                                      | <Status value="pass" />    |
-| Inside a Keyline Dialog, RTL by `dir` alone, active fill, keyboard-only ring, reduced motion, forced colours   | Playwright, Chromium and Firefox (forced colours: Chromium only)      | <Status value="pass" />    |
-| Announced role, name, state and description; closed content not read                                           | Guidepup virtual screen reader                                        | <Status value="pass" />    |
-| axe-core on every story, light and dark themes                                                                 | Playwright + @axe-core/playwright, Chromium and Firefox               | <Status value="pass" />    |
-| Manual: Orca + Firefox                                                                                         | Linux desktop                                                         | <Status value="pending" /> |
-| Manual: TalkBack + Chrome                                                                                      | Android                                                               | <Status value="pending" /> |
+| Check                                                                                                                                 | Environment                                                           | Status                     |
+| ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------- |
+| ARIA wiring; open, focus and activation from the keyboard and pointer; typeahead; state sync, controlled and uncontrolled items; refs | Vitest + Testing Library, jsdom (with a visibility-only popover stub) | <Status value="pass" />    |
+| axe-core, 0 violations: closed, open with a disabled item and shortcut, checkbox and radio groups                                     | vitest-axe (axe-core 4.14), jsdom                                     | <Status value="pass" />    |
+| Keyboard: open keys, arrows with wrap, Home/End, typeahead, Esc, Tab and Shift+Tab, Enter and Space activation, uncontrolled items    | Playwright, Chromium and Firefox                                      | <Status value="pass" />    |
+| Pointer: hover focus, click outside, slow click on the trigger, one menu at a time                                                    | Playwright, Chromium and Firefox                                      | <Status value="pass" />    |
+| Placement, flipping at the viewport edge and scroll, on CSS anchor positioning and on the measured fallback                           | Playwright, Chromium and Firefox                                      | <Status value="pass" />    |
+| Inside a Keyline Dialog, RTL by `dir` alone, active fill, keyboard-only ring, reduced motion, forced colours                          | Playwright, Chromium and Firefox (forced colours: Chromium only)      | <Status value="pass" />    |
+| Announced role, name, state and description; closed content not read                                                                  | Guidepup virtual screen reader                                        | <Status value="pass" />    |
+| axe-core on every story, light and dark themes                                                                                        | Playwright + @axe-core/playwright, Chromium and Firefox               | <Status value="pass" />    |
+| Manual: Orca + Firefox                                                                                                                | Linux desktop                                                         | <Status value="pending" /> |
+| Manual: TalkBack + Chrome                                                                                                             | Android                                                               | <Status value="pending" /> |
 
 Both Chromium and Firefox in the test run support CSS anchor positioning, so the measured fallback is exercised by hiding that support from the page (`CSS.supports` reports it missing). jsdom has no popover API, so unit tests use a stub that only shows and hides the element and queues the `toggle` event. Not tested yet: NVDA, JAWS, Narrator, VoiceOver (macOS and iOS), Safari, and real Windows High Contrast.
 
@@ -233,9 +243,9 @@ Measured by `size-limit` (minified + brotli, React excluded):
 
 | Import                                                     | Size    |
 | ---------------------------------------------------------- | ------- |
-| `import { Menu } from '@oyinbayode/keyline/menu'`          | 2.57 kB |
-| `import { Menu } from '@oyinbayode/keyline'`               | 2.58 kB |
-| `@oyinbayode/keyline/styles.css` (tokens + all components) | 4.45 kB |
+| `import { Menu } from '@oyinbayode/keyline/menu'`          | 2.6 kB  |
+| `import { Menu } from '@oyinbayode/keyline'`               | 2.61 kB |
+| `@oyinbayode/keyline/styles.css` (tokens + all components) | 4.47 kB |
 
 ## Known limitations
 
@@ -244,7 +254,6 @@ Measured by `size-limit` (minified + brotli, React excluded):
 - **No menubar.** A horizontal, always-visible `role="menubar"` is a separate pattern and is not covered.
 - **No press-drag-release selection.** Pressing on the trigger, dragging to an item and releasing does not choose it; click the trigger, then the item.
 - **Shortcuts are text only.** `shortcut` shows and announces the keys but does not listen for them.
-- **Checkbox and radio items are controlled only.** Keep their state in your component.
 - **Content stays mounted while closed,** so the exit transition can play. Effects inside items run even while the menu is closed.
 - **The ring stays for pointer moves after a key press.** Browsers keep `:focus-visible` on focus moved by script once the keyboard has been used, so after an arrow key, moving the pointer over items carries the ring with it until the next click. Pointer-only use never shows it.
 - **Real Windows High Contrast has not been checked by hand,** only emulated.

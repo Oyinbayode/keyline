@@ -3,9 +3,10 @@ import { render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Calendar } from './calendar';
 
-function Example() {
+function Example({ disabled = false }: { disabled?: boolean }) {
   return (
     <Calendar.Root
+      disabled={disabled}
       locale="en-GB"
       defaultValue="2026-11-24"
       max="2026-12-31"
@@ -102,6 +103,31 @@ describe('Calendar announcements', () => {
     expect(
       (await virtual.spokenPhraseLog()).filter((phrase) => phrase.startsWith('polite:')),
     ).toEqual(['polite: December 2026']);
+  });
+
+  it('announces the month buttons and every day of a disabled calendar as disabled', async () => {
+    const { container } = render(<Example disabled />);
+
+    await virtual.start({ container });
+    await virtual.press('Tab');
+    await virtual.press('Tab');
+    await virtual.press('ArrowLeft');
+
+    expect(await virtual.spokenPhraseLog()).toEqual([
+      'button, Previous month, disabled',
+      'button, Next month, disabled',
+      'button, Tuesday, 24 November 2026, disabled',
+      'button, Monday, 23 November 2026, disabled',
+    ]);
+  });
+
+  it('reads a disabled grid as disabled in browse mode', async () => {
+    const { container } = render(<Example disabled />);
+
+    await virtual.start({ container });
+    for (let step = 0; step < 12; step++) await virtual.next();
+
+    expect(await virtual.spokenPhraseLog()).toContain('grid, November 2026, disabled');
   });
 
   it('reads the grid, its full weekday headers and each cell with its selected state in browse mode', async () => {

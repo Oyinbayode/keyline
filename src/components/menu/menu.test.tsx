@@ -472,6 +472,80 @@ describe('Menu', () => {
       );
     });
 
+    it('uncontrolled checkbox and radio items keep their own state across closing', async () => {
+      const onCheckedChange = vi.fn();
+      const onValueChange = vi.fn();
+      render(
+        <Menu.Root>
+          <Menu.Trigger>View</Menu.Trigger>
+          <Menu.Content>
+            <Menu.CheckboxItem onCheckedChange={onCheckedChange}>Wrap lines</Menu.CheckboxItem>
+            <Menu.CheckboxItem defaultChecked>Show ruler</Menu.CheckboxItem>
+            <Menu.RadioGroup defaultValue="medium" onValueChange={onValueChange}>
+              <Menu.RadioItem value="small">Small</Menu.RadioItem>
+              <Menu.RadioItem value="medium">Medium</Menu.RadioItem>
+            </Menu.RadioGroup>
+          </Menu.Content>
+        </Menu.Root>,
+      );
+      const user = userEvent.setup();
+      const checkbox = (name: string) => screen.getByRole('menuitemcheckbox', { name });
+      const radio = (name: string) => screen.getByRole('menuitemradio', { name });
+
+      await user.click(trigger('View'));
+      expect(checkbox('Wrap lines')).toHaveAttribute('aria-checked', 'false');
+      expect(checkbox('Show ruler')).toHaveAttribute('aria-checked', 'true');
+      expect(radio('Medium')).toHaveAttribute('aria-checked', 'true');
+
+      await user.click(checkbox('Wrap lines'));
+      await user.click(checkbox('Show ruler'));
+      await user.click(radio('Small'));
+      await user.keyboard('{Escape}');
+      await user.click(trigger('View'));
+
+      expect(checkbox('Wrap lines')).toHaveAttribute('aria-checked', 'true');
+      expect(checkbox('Show ruler')).toHaveAttribute('aria-checked', 'false');
+      expect(radio('Small')).toHaveAttribute('aria-checked', 'true');
+      expect(radio('Medium')).toHaveAttribute('aria-checked', 'false');
+      expect(onCheckedChange).toHaveBeenCalledExactlyOnceWith(true);
+      expect(onValueChange).toHaveBeenCalledExactlyOnceWith('small');
+    });
+
+    it('a controlled item shows what its parent says, and reports no change for the checked radio', async () => {
+      const onCheckedChange = vi.fn();
+      const onValueChange = vi.fn();
+      render(
+        <Menu.Root defaultOpen>
+          <Menu.Trigger>View</Menu.Trigger>
+          <Menu.Content>
+            <Menu.CheckboxItem checked={false} onCheckedChange={onCheckedChange}>
+              Wrap lines
+            </Menu.CheckboxItem>
+            <Menu.RadioGroup value="medium" onValueChange={onValueChange}>
+              <Menu.RadioItem value="small">Small</Menu.RadioItem>
+              <Menu.RadioItem value="medium">Medium</Menu.RadioItem>
+            </Menu.RadioGroup>
+          </Menu.Content>
+        </Menu.Root>,
+      );
+      const user = userEvent.setup();
+
+      await user.click(screen.getByRole('menuitemcheckbox', { name: 'Wrap lines' }));
+      await user.click(screen.getByRole('menuitemradio', { name: 'Medium' }));
+      await user.click(screen.getByRole('menuitemradio', { name: 'Small' }));
+
+      expect(onCheckedChange).toHaveBeenCalledExactlyOnceWith(true);
+      expect(screen.getByRole('menuitemcheckbox', { name: 'Wrap lines' })).toHaveAttribute(
+        'aria-checked',
+        'false',
+      );
+      expect(onValueChange).toHaveBeenCalledExactlyOnceWith('small');
+      expect(screen.getByRole('menuitemradio', { name: 'Medium' })).toHaveAttribute(
+        'aria-checked',
+        'true',
+      );
+    });
+
     it('an item onClick that calls preventDefault cancels the activation', async () => {
       const onSelect = vi.fn();
       render(

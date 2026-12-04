@@ -33,6 +33,7 @@ export interface DialogRootProps {
    * A controlled parent that keeps `open` true keeps the dialog open.
    */
   onOpenChange?: (open: boolean) => void;
+  /** The trigger and the content. */
   children?: ReactNode;
 }
 

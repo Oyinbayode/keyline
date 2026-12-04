@@ -127,6 +127,8 @@ The landmark is portalled to `<body>`, so it takes its direction from `<html dir
 | `duration`    | `number` (ms, at least 5000; `Infinity` to stay)  | the provider's `duration` |
 | `action`      | `{ label: string; onClick: () => void }`          | (never auto-dismisses)    |
 
+The `action` object's type is exported as `ToastActionOptions`. Its 0.2.0 name, `ToastAction`, still works as a deprecated alias.
+
 Provider props:
 
 <ArgTypes of={ToastStories} />
@@ -193,7 +195,7 @@ Measured by `size-limit` (minified + brotli, React excluded):
 | --------------------------------------------------------------------- | ------- |
 | `import { ToastProvider, useToast } from '@oyinbayode/keyline/toast'` | 2.35 kB |
 | `import { ToastProvider, useToast } from '@oyinbayode/keyline'`       | 2.36 kB |
-| `@oyinbayode/keyline/styles.css` (tokens + all components)            | 4.45 kB |
+| `@oyinbayode/keyline/styles.css` (tokens + all components)            | 4.47 kB |
 
 ## Known limitations
 

@@ -1,5 +1,5 @@
 import type { ComponentPropsWithRef, ReactNode, RefObject } from 'react';
-import { createContext, use, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createContext, use, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { composeRefs } from '../../primitives/compose-refs';
 import type { PopoverAlign, PopoverSide } from '../../primitives/use-anchored-popover';
 import { useAnchoredPopover } from '../../primitives/use-anchored-popover';
@@ -15,6 +15,7 @@ import { Calendar } from '../calendar/calendar';
 export type DatePickerErrorReason = 'invalid' | 'min' | 'max' | 'unavailable';
 
 export interface DatePickerError {
+  /** Why the text was not accepted. */
   reason: DatePickerErrorReason;
   /** What was typed, kept in the input. */
   text: string;
@@ -34,6 +35,12 @@ export interface DatePickerRootProps extends Omit<
   onValueChange?: (value: string) => void;
   /** Controlled open state of the calendar. Pair with `onOpenChange`. */
   open?: boolean;
+  /** Calendar open on first render when uncontrolled, with focus on its day. Default `false`. */
+  defaultOpen?: boolean;
+  /**
+   * Called with the requested state: `true` from the button, `false` from
+   * choosing a day, Esc, a click outside, or the button again.
+   */
   onOpenChange?: (open: boolean) => void;
   /** The earliest date that can be chosen or typed, `YYYY-MM-DD`. */
   min?: string;
@@ -47,6 +54,7 @@ export interface DatePickerRootProps extends Omit<
   weekStartsOn?: Weekday;
   /** Submits the date as `YYYY-MM-DD` with a form, through a hidden input. */
   name?: string;
+  /** The input and the button cannot be used, and nothing is submitted with a form. */
   disabled?: boolean;
   /** The input must hold a date before its form submits. */
   required?: boolean;
@@ -137,6 +145,7 @@ function Root({
   defaultValue = '',
   onValueChange,
   open: openProp,
+  defaultOpen = false,
   onOpenChange,
   min,
   max,
@@ -164,7 +173,7 @@ function Root({
   });
   const [open, setOpen] = useControllableState({
     value: openProp,
-    defaultValue: false,
+    defaultValue: defaultOpen,
     onChange: onOpenChange,
     name: 'DatePicker',
   });
@@ -310,6 +319,23 @@ function Input({
   const context = useDatePickerContext('Input');
   const { baseId, inputRef } = context;
   const composedRef = useMemo(() => composeRefs(inputRef, ref), [inputRef, ref]);
+
+  useEffect(() => {
+    // Same inline guard as Switch, so production builds drop the warning.
+    if (typeof process === 'undefined' || process.env.NODE_ENV === 'production') return;
+    const input = inputRef.current;
+    if (
+      input &&
+      !input.labels?.length &&
+      !input.getAttribute('aria-label')?.trim() &&
+      !input.hasAttribute('aria-labelledby')
+    ) {
+      console.warn(
+        'Keyline: DatePicker.Input has no accessible name, so screen readers announce only "edit text". Render a DatePicker.Label, or pass aria-label / aria-labelledby.',
+      );
+    }
+  }, [inputRef]);
+
   return (
     <input
       autoComplete="off"

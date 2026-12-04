@@ -114,6 +114,41 @@ describe('DatePicker', () => {
       expect(ref.current).toHaveClass('kl-date-picker', 'custom');
     });
 
+    it('warns in development when the input has no accessible name', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+      render(
+        <DatePicker.Root locale="en-GB">
+          <DatePicker.Input />
+        </DatePicker.Root>,
+      );
+
+      expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('no accessible name'));
+    });
+
+    it.each([
+      ['a DatePicker.Label', <DatePicker.Label key="label">Departure</DatePicker.Label>, {}],
+      ['aria-label', null, { 'aria-label': 'Departure' }],
+      [
+        'aria-labelledby',
+        <span key="name" id="departure-name">
+          Departure
+        </span>,
+        { 'aria-labelledby': 'departure-name' },
+      ],
+    ])('does not warn when named by %s', (_, label, inputProps) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+      render(
+        <DatePicker.Root locale="en-GB">
+          {label}
+          <DatePicker.Input {...inputProps} />
+        </DatePicker.Root>,
+      );
+
+      expect(warn).not.toHaveBeenCalled();
+    });
+
     it('throws a helpful error when a part is used outside DatePicker.Root', () => {
       vi.spyOn(console, 'error').mockImplementation(() => undefined);
       expect(() => render(<DatePicker.Input />)).toThrow(
@@ -231,6 +266,16 @@ describe('DatePicker', () => {
 
       expect(isPopoverOpen(dialog())).toBe(true);
       expect(focusedDate()).toBe('2026-11-10');
+    });
+
+    it('opens on first render with defaultOpen, with focus on the selected day', () => {
+      const onOpenChange = vi.fn();
+      render(<Example defaultOpen defaultValue="2026-11-10" onOpenChange={onOpenChange} />);
+
+      expect(isPopoverOpen(dialog())).toBe(true);
+      expect(trigger()).toHaveAttribute('aria-expanded', 'true');
+      expect(focusedDate()).toBe('2026-11-10');
+      expect(onOpenChange).not.toHaveBeenCalled();
     });
 
     it('opens on today when there is no date', async () => {

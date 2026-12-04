@@ -19,7 +19,7 @@ import * as DatePickerStories from './date-picker.stories';
   entries={[
     { label: 'Pattern', value: 'APG Date Picker Dialog' },
     { label: 'Element', value: <code>{'<input type="text">'}</code> },
-    { label: 'Size', value: '4.86 kB (with Calendar)' },
+    { label: 'Size', value: '4.92 kB (with Calendar)' },
     { label: 'Automated tests', value: '8/8 automated' },
     { label: 'Screen readers', value: 'Orca and TalkBack pending' },
   ]}
@@ -124,6 +124,7 @@ Styling hooks: `aria-invalid` on the input, `aria-expanded` on the trigger, `:po
 | `DatePicker.Root`    | `defaultValue`      | `string`                                | `''` (none)                        |
 | `DatePicker.Root`    | `onValueChange`     | `(value: string) => void`               |                                    |
 | `DatePicker.Root`    | `open`              | `boolean`                               |                                    |
+| `DatePicker.Root`    | `defaultOpen`       | `boolean`                               | `false`                            |
 | `DatePicker.Root`    | `onOpenChange`      | `(open: boolean) => void`               |                                    |
 | `DatePicker.Root`    | `min`, `max`        | `string` (`YYYY-MM-DD`)                 |                                    |
 | `DatePicker.Root`    | `isDateUnavailable` | `(date: string) => boolean`             |                                    |
@@ -140,6 +141,8 @@ Styling hooks: `aria-invalid` on the input, `aria-expanded` on the trigger, `:po
 | `DatePicker.Content` | `side`, `align`     | `'top' \| 'bottom'`, `'start' \| 'end'` | `'bottom'`, `'start'`              |
 
 `DatePickerError` is `{ reason: 'invalid' | 'min' | 'max' | 'unavailable'; text: string; date?: string }`.
+
+Render a `DatePicker.Label`. Without one, and without `aria-label` or `aria-labelledby` on the input, a development build warns in the console. `defaultOpen` opens the calendar on first render with focus on its day, as opening it from the button does.
 
 ## Keyboard
 
@@ -205,9 +208,9 @@ Measured by `size-limit` (minified + brotli, React excluded):
 
 | Import                                                         | Size    |
 | -------------------------------------------------------------- | ------- |
-| `import { DatePicker } from '@oyinbayode/keyline/date-picker'` | 4.86 kB |
-| `import { DatePicker } from '@oyinbayode/keyline'`             | 4.89 kB |
-| `@oyinbayode/keyline/styles.css` (tokens + all components)     | 4.45 kB |
+| `import { DatePicker } from '@oyinbayode/keyline/date-picker'` | 4.92 kB |
+| `import { DatePicker } from '@oyinbayode/keyline'`             | 4.96 kB |
+| `@oyinbayode/keyline/styles.css` (tokens + all components)     | 4.47 kB |
 
 ## Known limitations
 

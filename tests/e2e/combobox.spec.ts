@@ -51,12 +51,25 @@ test.describe('Combobox keyboard', () => {
     expect(await activeOption(page)).toBeNull();
   });
 
-  test('Enter with no active option chooses nothing', async ({ page }) => {
+  test('Enter with no active option chooses nothing; in a form it settles the text and submits', async ({
+    page,
+  }) => {
     await page.keyboard.type('ga');
     await page.keyboard.press('Enter');
 
-    await expect(page.getByText('value: ""')).toBeVisible();
-    await expect(combobox(page)).toHaveValue('ga');
+    await expect(page.getByText('value: "" · submitted: {"country":""}')).toBeVisible();
+    await expect(combobox(page)).toHaveValue('');
+    expect(await isOpen(list(page))).toBe(false);
+  });
+
+  test('Enter in a form chooses an option whose text was typed exactly, then submits', async ({
+    page,
+  }) => {
+    await page.keyboard.type('kenya');
+    await page.keyboard.press('Enter');
+
+    await expect(page.getByText('submitted: {"country":"kenya"}')).toBeVisible();
+    await expect(combobox(page)).toHaveValue('Kenya');
   });
 
   test('Down and Up move the active option, keep DOM focus in the input, and wrap', async ({
@@ -212,6 +225,35 @@ test.describe('Combobox keyboard', () => {
   });
 });
 
+test.describe('Combobox required', () => {
+  test.beforeEach(async ({ page }) => {
+    await openStory(page, 'required');
+  });
+
+  test('blocks the form until an option is chosen', async ({ page }) => {
+    await page.getByRole('button', { name: 'Order' }).click();
+
+    await expect(combobox(page)).toBeFocused();
+    expect(
+      await combobox(page).evaluate((input: HTMLInputElement) => input.validity.valueMissing),
+    ).toBe(true);
+    await expect(page.getByText('Submitted: nothing yet')).toBeVisible();
+
+    // Text that names no option is undone before the form checks it.
+    await page.keyboard.type('zz');
+    await page.keyboard.press('Enter');
+    await expect(combobox(page)).toHaveValue('');
+    await expect(page.getByText('Submitted: nothing yet')).toBeVisible();
+
+    await page.keyboard.type('fig');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await page.getByRole('button', { name: 'Order' }).click();
+
+    await expect(page.getByText('Submitted: {"fruit":"fig"}')).toBeVisible();
+  });
+});
+
 test.describe('Combobox pointer', () => {
   test.beforeEach(async ({ page }) => {
     await openStory(page, 'keyboard-fixture');
@@ -282,6 +324,33 @@ for (const path of ['anchor positioning', 'measured fallback'] as const) {
       expect(box?.y).toBeGreaterThan((field?.y ?? 0) + (field?.height ?? 0));
       expect(box?.x).toBeCloseTo(field?.x ?? 0, 0);
       expect(box?.width).toBeGreaterThanOrEqual((field?.width ?? 0) - 0.5);
+    });
+
+    test('side="top" align="end" opens above, lined up with the end edge', async ({ page }) => {
+      await openStory(page, 'placement');
+      await page.setViewportSize({ width: 800, height: 600 });
+      // Room above the input, so the preferred side is used.
+      await page.locator('.kl-combobox').evaluate((root) => {
+        // Narrow enough that the options are wider than the input.
+        Object.assign((root as HTMLElement).style, {
+          position: 'fixed',
+          top: '300px',
+          left: '300px',
+          width: '16rem',
+        });
+      });
+      await combobox(page).click();
+      await page.keyboard.press('ArrowDown');
+      const field = await combobox(page).boundingBox();
+      const box = await list(page).boundingBox();
+
+      expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(field?.y ?? 0);
+      // Wider than the input, so the end edges line up and the start edges do not.
+      expect(box?.width).toBeGreaterThan((field?.width ?? 0) + 1);
+      expect((box?.x ?? 0) + (box?.width ?? 0)).toBeCloseTo(
+        (field?.x ?? 0) + (field?.width ?? 0),
+        0,
+      );
     });
 
     test('flips above the input near the bottom of the viewport', async ({ page }) => {

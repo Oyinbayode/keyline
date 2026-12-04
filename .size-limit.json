@@ -95,14 +95,14 @@
     "path": "dist/index.js",
     "import": "{ Menu }",
     "ignore": ["react", "react-dom"],
-    "limit": "2.6 kB"
+    "limit": "2.9 kB"
   },
   {
     "name": "@oyinbayode/keyline/menu",
     "path": "dist/menu.js",
     "import": "{ Menu }",
     "ignore": ["react", "react-dom"],
-    "limit": "2.6 kB"
+    "limit": "2.9 kB"
   },
   {
     "name": "@oyinbayode/keyline: Toast",
