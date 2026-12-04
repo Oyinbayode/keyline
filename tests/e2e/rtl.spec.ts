@@ -184,6 +184,32 @@ for (const theme of ['dark', 'light'] as const) {
       });
     });
 
+    test('Date picker opens its calendar at the inline start (the right) and swaps the arrows', async ({
+      page,
+    }) => {
+      await openRtl(page, 'components-date-picker--basic', theme);
+      const input = page.locator('.kl-date-picker-input');
+      await expectDirOnly(input);
+      await page.locator('.kl-date-picker-trigger').click();
+      const content = page.locator('.kl-date-picker-content');
+
+      const inputBox = await input.boundingBox();
+      const contentBox = await content.boundingBox();
+      expect((contentBox?.x ?? 0) + (contentBox?.width ?? 0)).toBeCloseTo(
+        (inputBox?.x ?? 0) + (inputBox?.width ?? 0),
+        0,
+      );
+      // The button sits at the inline end of the input, which is its left edge.
+      const trigger = await page.locator('.kl-date-picker-trigger').boundingBox();
+      expect(trigger?.x).toBeCloseTo(inputBox?.x ?? 0, 0);
+
+      await expect(page.locator('[data-date="2026-11-24"]')).toBeFocused();
+      await page.keyboard.press('ArrowLeft');
+      await expect(page.locator('[data-date="2026-11-25"]')).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.kl-date-picker-trigger')).toBeFocused();
+    });
+
     test('Toast stacks on the inline-end side and its fuse burns towards the inline start', async ({
       page,
     }) => {

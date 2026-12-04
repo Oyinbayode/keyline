@@ -83,6 +83,26 @@ Steps (from the Calendar docs page), against Components → Calendar → Keyboar
 
 When a row passes, change the matching "Manual" row in `src/components/calendar/calendar.mdx` from `pending` to `pass`.
 
+## Date picker
+
+Steps (from the Date picker docs page), against Components → Date picker → Keyboard test fixture:
+
+1. Tab from "Before" to "Date of departure". Expect the label, an edit field, and "Format: DD/MM/YYYY".
+2. Type "31/02/2026" and press Tab. Expect the error message once, and the field announced as invalid when you come back to it.
+3. Fix it to "24/11/2026" and Tab to the button. Expect "Change date, 24 November 2026".
+4. Press Enter. Expect a dialog named "Choose date" and "Tuesday, 24 November 2026".
+5. Press Page Down, then Enter. Expect "Change date, 24 December 2026" with focus back on the button.
+6. Open it again and press Esc. Expect focus back on the button and the date unchanged.
+7. TalkBack: double-tap the button, swipe to a day, double-tap it. Expect the field to fill.
+8. Visual: hint, error, invalid border, dialog surface, chosen day, today's marks and the ring are clear in both light and dark themes.
+
+| Screen reader  | Browser     | OS             | Date | Keyline version | Result  | What was announced / notes |
+| -------------- | ----------- | -------------- | ---- | --------------- | ------- | -------------------------- |
+| Orca _x.y_     | Firefox _x_ | Linux _distro_ |      | 0.4.0           | Pending |                            |
+| TalkBack _x.y_ | Chrome _x_  | Android _x_    |      | 0.4.0           | Pending |                            |
+
+When a row passes, change the matching "Manual" row in `src/components/date-picker/date-picker.mdx` from `pending` to `pass`.
+
 ## Dialog
 
 Steps (from the Dialog docs page), against Components → Dialog → Keyboard test fixture:
