@@ -15,26 +15,35 @@ import { getTopModal, subscribeToModals } from '../../utils/modal-stack';
 
 export type ToastTone = 'neutral' | 'success' | 'warning' | 'danger';
 
-export interface ToastAction {
+export interface ToastActionOptions {
   /** Button text. The same action must also be available somewhere that does not disappear. */
   label: string;
+  /** Called when the button is pressed. The toast is dismissed afterwards. */
   onClick: () => void;
 }
 
+/** @deprecated Renamed to `ToastActionOptions`, to stop it being confused with the `Toast.Action` part. */
+export type ToastAction = ToastActionOptions;
+
 export interface ToastOptions {
+  /** The short message, read first. */
   title: string;
+  /** More detail, read after the title. */
   description?: string;
   /** Default `'neutral'`. `'danger'` is announced assertively; the others politely. */
   tone?: ToastTone;
   /** Milliseconds before it dismisses itself. At least 5000. Ignored when there is an action. */
   duration?: number;
   /** A toast with an action never dismisses itself. */
-  action?: ToastAction;
+  action?: ToastActionOptions;
 }
 
 export interface ToastData extends ToastOptions {
+  /** The id `toast()` returned, for `dismiss(id)`. */
   id: string;
+  /** The tone, filled in with the default. */
   tone: ToastTone;
+  /** Milliseconds on screen, filled in from the provider's default and raised to at least 5000. */
   duration: number;
 }
 
@@ -50,6 +59,7 @@ export interface ToastApi {
 }
 
 export interface ToastProviderProps {
+  /** The app, which can call `useToast()` anywhere inside. */
   children?: ReactNode;
   /** Most toasts shown at once; the rest wait in order. Default `3`. */
   limit?: number;

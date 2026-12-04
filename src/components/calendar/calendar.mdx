@@ -19,7 +19,7 @@ import * as CalendarStories from './calendar.stories';
   entries={[
     { label: 'Pattern', value: 'APG Date Picker Dialog (the grid)' },
     { label: 'Element', value: <code>{'<table role="grid">'}</code> },
-    { label: 'Size', value: '2.38 kB' },
+    { label: 'Size', value: '2.42 kB' },
     { label: 'Automated tests', value: '7/7 automated' },
     { label: 'Screen readers', value: 'Orca and TalkBack pending' },
   ]}
@@ -68,6 +68,7 @@ A calendar looks like a simple table of numbers, which is why it is so often bui
 - **Chosen as a solid square.** A blue-9 fill with `sm` radius, never a circle, with on-accent text at 6.1:1 (light) and 6.3:1 (dark).
 - **A ring only for the keyboard.** `:focus-visible` draws a 2px blue-9 keyline inset in the day: 5.6:1 on the surface and 5.1:1 on the hover fill in light, 6.1:1 and 5.2:1 in dark. On the chosen day it turns on-accent and sits 2px further in, 6.1:1 and 6.3:1 against the fill. Hover is a slate-4 fill with no ring. Firefox does not match `:focus-visible` when script moves focus after a click, so the grid also carries `data-keyboard` while the keyboard is in charge, and the ring follows it.
 - **Unavailable at a glance.** Slate-9 text (5.2:1 / 4.9:1) with a 1px line through the number, so it is not colour alone.
+- **Disabled, but still readable.** With `disabled`, the grid, every day and both month buttons get `aria-disabled="true"` and are announced as disabled. Neither the date nor the month can change. Days stay focusable, the way the library treats disabled menu items and unavailable days: the one tab stop still reaches the grid, and the arrow keys move within the shown month, so a screen reader user can read which date is set. <kbd>Page Up</kbd>, <kbd>Page Down</kbd> and arrows that would cross into another month do nothing. Every day is dimmed to slate-9 without the strike, which would no longer single out the unavailable days, and the keyboard ring stays.
 - **Right to left.** Under `dir="rtl"` <kbd>←</kbd> moves to the next day and <kbd>→</kbd> to the previous, as they do on screen, and the month chevrons are mirrored. Nothing depends on `lang`.
 - **Localised.** Month and weekday names come from `Intl.DateTimeFormat` in the Gregorian calendar. The locale is the `locale` prop, else the nearest `lang` attribute, else the browser's. The first day of the week comes from `Intl.Locale` week info (Sunday in en-US, Monday in en-GB, Saturday in ar), with `weekStartsOn` to override and Monday as the fallback.
 - **Forced colours.** The chosen day uses `Highlight` and `HighlightText`; the ring uses `Highlight` (or `HighlightText` on the chosen day); today's marks use `CanvasText`; unavailable days use `GrayText`.
@@ -96,9 +97,17 @@ Setting `value` from outside brings its month into view.
   <Canvas of={CalendarStories.Controlled} />
 </ProofSheet>
 
+### Disabled
+
+Tab into the grid and use the arrow keys: the days are read, but nothing can be chosen and the month stays put.
+
+<ProofSheet figure={4} title="Disabled">
+  <Canvas of={CalendarStories.Disabled} />
+</ProofSheet>
+
 ### Locales and week starts
 
-<ProofSheet figure={4} title="Locales and week starts">
+<ProofSheet figure={5} title="Locales and week starts">
   <Canvas of={CalendarStories.Locales} />
 </ProofSheet>
 
@@ -106,7 +115,7 @@ Setting `value` from outside brings its month into view.
 
 Arabic from `lang="ar"`, weeks starting on Saturday, with translated month button names.
 
-<ProofSheet figure={5} title="Right to left">
+<ProofSheet figure={6} title="Right to left">
   <Canvas of={CalendarStories.RightToLeft} />
 </ProofSheet>
 
@@ -114,7 +123,7 @@ Arabic from `lang="ar"`, weeks starting on Saturday, with translated month butto
 
 `Calendar.Root` renders a `<div>`, `Calendar.Header` a `<div>`, `Calendar.Heading` an `<h2>`, the month buttons `<button>`s, and `Calendar.Grid` a `<table>`. Each part passes other props (`className`, `style`, `aria-*`, `data-*`, event handlers, `ref`) to its element.
 
-Styling hooks: `data-keyboard` on the grid while the keyboard moved focus last, `aria-selected` on the chosen day's `<td>`, and on each day's button `data-date`, `aria-current="date"` (today) and `aria-disabled` (unavailable). The month buttons have `data-direction="previous" | "next"` and `aria-disabled` at the limits.
+Styling hooks: `data-disabled` on the root and `aria-disabled` on the grid when `disabled`, `data-keyboard` on the grid while the keyboard moved focus last, `aria-selected` on the chosen day's `<td>`, and on each day's button `data-date`, `aria-current="date"` (today) and `aria-disabled` (unavailable). The month buttons have `data-direction="previous" | "next"` and `aria-disabled` at the limits.
 
 <ArgTypes of={CalendarStories} />
 
@@ -130,6 +139,7 @@ Styling hooks: `data-keyboard` on the grid while the keyboard moved focus last, 
 | `Calendar.Root`                              | `isDateUnavailable` | `(date: string) => boolean` |                                                     |
 | `Calendar.Root`                              | `locale`            | `string` (BCP 47)           | nearest `lang`, else the browser's                  |
 | `Calendar.Root`                              | `weekStartsOn`      | `0`–`6` (0 is Sunday)       | the locale's, else Monday                           |
+| `Calendar.Root`                              | `disabled`          | `boolean`                   | `false`                                             |
 | `Calendar.PrevButton`, `Calendar.NextButton` | `aria-label`        | `string`                    | `'Previous month'`, `'Next month'`                  |
 
 Render a `Calendar.Heading`: it labels the grid and announces month changes.
@@ -146,7 +156,7 @@ Render a `Calendar.Heading`: it labels the grid and announces month changes.
 | <kbd>Shift</kbd> + <kbd>Page Up</kbd> / <kbd>Page Down</kbd> | Same day of the previous / next year.                               |
 | <kbd>Enter</kbd> / <kbd>Space</kbd>                          | Chooses the focused day, unless it is unavailable.                  |
 
-Moving past the edge of a month shows that month and keeps focus on the day. Moves stop at `min` and `max`.
+Moving past the edge of a month shows that month and keeps focus on the day. Moves stop at `min` and `max`. With `disabled`, moves stop at the edges of the shown month, and <kbd>Enter</kbd> and <kbd>Space</kbd> choose nothing.
 
 ## Screen reader output
 
@@ -159,6 +169,8 @@ What the [Guidepup virtual screen reader](https://www.guidepup.dev/docs/virtual)
 | <kbd>→</kbd> to an unavailable day | "button, Thursday, 26 November 2026, disabled"                           |
 | <kbd>Page Down</kbd>               | "button, Thursday, 24 December 2026", then "polite: December 2026", once |
 | Next month at `max`                | "button, Next month, disabled"                                           |
+| A day in a disabled calendar       | "button, Tuesday, 24 November 2026, disabled"                            |
+| A disabled calendar in browse mode | "grid, November 2026, disabled"                                          |
 | Reading the grid                   | "grid, November 2026", "columnheader, Monday", "gridcell, 24, selected"  |
 
 The virtual screen reader reads the focused button, not the cell around it, so "selected" is heard in browse mode; whether Orca and TalkBack read the cell's selected state when a day takes focus has not been checked by hand yet (see the checklist).
@@ -168,9 +180,9 @@ The virtual screen reader reads the focused button, not the cell around it, so "
 | Check                                                                                                                                 | Environment                                                      | Status                     |
 | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------- |
 | Date arithmetic: leap years, month and year rollovers, 31st to a shorter month, min/max, week starts                                  | Vitest, run under TZ UTC+14, UTC−11 and America/Los_Angeles      | <Status value="pass" />    |
-| Grid semantics, tab stop, every key, RTL, pointer, limits, controlled, locales                                                        | Vitest + Testing Library, jsdom                                  | <Status value="pass" />    |
-| axe-core, 0 violations: selected, today, unavailable, at max, RTL Arabic                                                              | vitest-axe (axe-core 4.14), jsdom                                | <Status value="pass" />    |
-| Every key, focus across month changes, month announced once, pointer, limits                                                          | Playwright, Chromium and Firefox                                 | <Status value="pass" />    |
+| Grid semantics, tab stop, every key, RTL, pointer, limits, controlled, locales, disabled                                              | Vitest + Testing Library, jsdom                                  | <Status value="pass" />    |
+| axe-core, 0 violations: selected, today, unavailable, at max, RTL Arabic, disabled                                                    | vitest-axe (axe-core 4.14), jsdom                                | <Status value="pass" />    |
+| Every key, focus across month changes, month announced once, pointer, limits, disabled                                                | Playwright, Chromium and Firefox                                 | <Status value="pass" />    |
 | Ring contrast on every day state in both themes, ring only after keys, crop marks, RTL by `dir` alone, reduced motion, forced colours | Playwright, Chromium and Firefox (forced colours: Chromium only) | <Status value="pass" />    |
 | Announced names, today, unavailable, month change, selected cells                                                                     | Guidepup virtual screen reader                                   | <Status value="pass" />    |
 | axe-core on every story, light and dark themes                                                                                        | Playwright + @axe-core/playwright, Chromium and Firefox          | <Status value="pass" />    |
@@ -197,9 +209,9 @@ Measured by `size-limit` (minified + brotli, React excluded):
 
 | Import                                                     | Size    |
 | ---------------------------------------------------------- | ------- |
-| `import { Calendar } from '@oyinbayode/keyline/calendar'`  | 2.38 kB |
-| `import { Calendar } from '@oyinbayode/keyline'`           | 2.38 kB |
-| `@oyinbayode/keyline/styles.css` (tokens + all components) | 4.45 kB |
+| `import { Calendar } from '@oyinbayode/keyline/calendar'`  | 2.42 kB |
+| `import { Calendar } from '@oyinbayode/keyline'`           | 2.42 kB |
+| `@oyinbayode/keyline/styles.css` (tokens + all components) | 4.47 kB |
 
 ## Known limitations
 

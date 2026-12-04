@@ -3,7 +3,8 @@ export type {
   CalendarGridProps,
   CalendarHeaderProps,
   CalendarHeadingProps,
-  CalendarNavButtonProps,
+  CalendarNextButtonProps,
+  CalendarPrevButtonProps,
   CalendarRootProps,
   CalendarWeekday,
 } from './calendar';

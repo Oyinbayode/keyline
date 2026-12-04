@@ -106,6 +106,25 @@ export const RadioItems: Story = {
   render: () => <RadioExample />,
 };
 
+export const Uncontrolled: Story = {
+  name: 'Uncontrolled items',
+  render: () => (
+    <Menu.Root>
+      <Menu.Trigger>View</Menu.Trigger>
+      <Menu.Content>
+        <Menu.CheckboxItem defaultChecked>Show ruler</Menu.CheckboxItem>
+        <Menu.CheckboxItem>Show grid</Menu.CheckboxItem>
+        <Menu.Separator />
+        <Menu.RadioGroup defaultValue="fit">
+          <Menu.Label>Zoom</Menu.Label>
+          <Menu.RadioItem value="fit">Fit to window</Menu.RadioItem>
+          <Menu.RadioItem value="actual">Actual size</Menu.RadioItem>
+        </Menu.RadioGroup>
+      </Menu.Content>
+    </Menu.Root>
+  ),
+};
+
 export const Groups: Story = {
   name: 'Groups, labels and separators',
   render: () => (

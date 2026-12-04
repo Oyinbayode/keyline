@@ -25,6 +25,7 @@ const meta = {
     min: { control: 'text' },
     max: { control: 'text' },
     onValueChange: { action: 'valueChange' },
+    disabled: { control: 'boolean' },
     onMonthChange: { action: 'monthChange' },
   },
   render: (args) => <ExampleCalendar {...args} />,
@@ -89,6 +90,10 @@ function ControlledExample() {
 
 export const Controlled: Story = {
   render: () => <ControlledExample />,
+};
+
+export const Disabled: Story = {
+  args: { defaultValue: '2026-11-24', locale: 'en-GB', disabled: true },
 };
 
 export const Locales: Story = {

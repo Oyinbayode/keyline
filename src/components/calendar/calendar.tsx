@@ -47,11 +47,20 @@ export interface CalendarRootProps extends Omit<
   locale?: string;
   /** First column of the grid, 0 (Sunday) to 6 (Saturday). Default: the locale's, else Monday. */
   weekStartsOn?: Weekday;
+  /**
+   * Announced as disabled, and neither the date nor the month can be changed.
+   * Days stay focusable, so the arrow keys can still read the shown month.
+   */
+  disabled?: boolean;
 }
 
 export type CalendarHeaderProps = ComponentPropsWithRef<'div'>;
 export type CalendarHeadingProps = Omit<ComponentPropsWithRef<'h2'>, 'id' | 'children'>;
-export type CalendarNavButtonProps = Omit<
+export type CalendarPrevButtonProps = Omit<
+  ComponentPropsWithRef<'button'>,
+  'type' | 'disabled' | 'aria-disabled'
+>;
+export type CalendarNextButtonProps = Omit<
   ComponentPropsWithRef<'button'>,
   'type' | 'disabled' | 'aria-disabled'
 >;
@@ -73,6 +82,7 @@ interface CalendarContextValue {
   headingId: string;
   min: string | undefined;
   max: string | undefined;
+  disabled: boolean;
   isUnavailable: (date: string) => boolean;
   setMonth: (month: string) => void;
   select: (date: string, byKeyboard: boolean) => void;
@@ -100,6 +110,7 @@ function Root({
   isDateUnavailable,
   locale: localeProp,
   weekStartsOn,
+  disabled = false,
   className,
   ref,
   children,
@@ -127,8 +138,9 @@ function Root({
   const shownValue = useRef(value);
   const headingId = useId();
 
+  // Disabled makes every day unavailable: announced, focusable, and impossible to choose.
   const isUnavailable = (date: string) =>
-    clamp(date, min, max) !== date || Boolean(isDateUnavailable?.(date));
+    disabled || clamp(date, min, max) !== date || Boolean(isDateUnavailable?.(date));
   const inMonth = (date: string) => monthOf(date) === month;
 
   // The last day moved to, else the selected day, else today, else the first available day of the month.
@@ -162,6 +174,7 @@ function Root({
     headingId,
     min,
     max,
+    disabled,
     isUnavailable,
     setMonth,
     byKeyboard,
@@ -180,7 +193,12 @@ function Root({
 
   return (
     <CalendarContext value={context}>
-      <div {...divProps} ref={composedRef} className={classNames('kl-calendar', className)}>
+      <div
+        {...divProps}
+        ref={composedRef}
+        data-disabled={disabled ? '' : undefined}
+        className={classNames('kl-calendar', className)}
+      >
         {children}
       </div>
     </CalendarContext>
@@ -211,12 +229,13 @@ function NavButton({
   className,
   onClick,
   ...buttonProps
-}: CalendarNavButtonProps & { step: number }) {
-  const { month, setMonth, min, max } = useCalendarContext(step < 0 ? 'PrevButton' : 'NextButton');
-  const target = monthOf(addMonths(`${month}-01`, step));
-  const limit = step < 0 ? min : max;
+}: (CalendarPrevButtonProps | CalendarNextButtonProps) & { step: number }) {
+  const context = useCalendarContext(step < 0 ? 'PrevButton' : 'NextButton');
+  const target = monthOf(addMonths(`${context.month}-01`, step));
+  const limit = step < 0 ? context.min : context.max;
   const disabled =
-    Boolean(limit) && (step < 0 ? target < monthOf(limit ?? '') : target > monthOf(limit ?? ''));
+    context.disabled ||
+    (Boolean(limit) && (step < 0 ? target < monthOf(limit ?? '') : target > monthOf(limit ?? '')));
   return (
     <button
       {...buttonProps}
@@ -227,17 +246,17 @@ function NavButton({
       className={classNames('kl-calendar-nav', className)}
       onClick={(event) => {
         onClick?.(event);
-        if (!event.defaultPrevented && !disabled) setMonth(target);
+        if (!event.defaultPrevented && !disabled) context.setMonth(target);
       }}
     />
   );
 }
 
-function PrevButton(props: CalendarNavButtonProps) {
+function PrevButton(props: CalendarPrevButtonProps) {
   return <NavButton aria-label="Previous month" {...props} step={-1} />;
 }
 
-function NextButton(props: CalendarNavButtonProps) {
+function NextButton(props: CalendarNextButtonProps) {
   return <NavButton aria-label="Next month" {...props} step={1} />;
 }
 
@@ -271,6 +290,7 @@ function Grid({ className, onKeyDown, ...tableProps }: CalendarGridProps) {
       // eslint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role
       role="grid"
       aria-labelledby={context.headingId}
+      aria-disabled={context.disabled || undefined}
       data-keyboard={context.byKeyboard || undefined}
       className={classNames('kl-calendar-grid', className)}
       onKeyDown={(event) => {
@@ -295,6 +315,8 @@ function Grid({ className, onKeyDown, ...tableProps }: CalendarGridProps) {
         // Handled even at `min` or `max`, so the page does not scroll instead.
         event.preventDefault();
         const target = clamp(next, context.min, context.max);
+        // Disabled, focus can read the shown month but not change it.
+        if (context.disabled && monthOf(target) !== context.month) return;
         if (target !== current) context.moveTo(target);
       }}
     >

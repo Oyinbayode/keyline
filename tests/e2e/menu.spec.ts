@@ -170,6 +170,32 @@ test.describe('Menu keyboard', () => {
   });
 });
 
+test('uncontrolled checkbox and radio items keep their state after the menu closes', async ({
+  page,
+}) => {
+  await openStory(page, 'uncontrolled');
+  const checkbox = (name: string) => page.getByRole('menuitemcheckbox', { name });
+  const radio = (name: string) => page.getByRole('menuitemradio', { name });
+  await focusTrigger(page, 'View');
+  await page.keyboard.press('Enter');
+  await expect(checkbox('Show ruler')).toHaveAttribute('aria-checked', 'true');
+  await expect(radio('Fit to window')).toHaveAttribute('aria-checked', 'true');
+
+  await page.keyboard.press(' ');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press(' ');
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape');
+  expect(await isOpen(menuOf(page, 'View'))).toBe(false);
+
+  await page.keyboard.press('Enter');
+  await expect(checkbox('Show ruler')).toHaveAttribute('aria-checked', 'false');
+  await expect(checkbox('Show grid')).toHaveAttribute('aria-checked', 'true');
+  await expect(radio('Actual size')).toHaveAttribute('aria-checked', 'true');
+  await expect(radio('Fit to window')).toHaveAttribute('aria-checked', 'false');
+});
+
 test.describe('Menu pointer', () => {
   test.beforeEach(async ({ page }) => {
     await openStory(page, 'keyboard-fixture');

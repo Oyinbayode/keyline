@@ -382,6 +382,75 @@ describe('Calendar', () => {
     });
   });
 
+  describe('disabled', () => {
+    it('announces the grid, every day and both month buttons as disabled', () => {
+      render(<Example defaultValue="2026-11-24" disabled />);
+
+      expect(grid()).toHaveAttribute('aria-disabled', 'true');
+      expect(
+        within(grid())
+          .getAllByRole('button')
+          .every((button) => button.getAttribute('aria-disabled') === 'true'),
+      ).toBe(true);
+      expect(screen.getByRole('button', { name: 'Previous month' })).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      );
+      expect(screen.getByRole('button', { name: 'Next month' })).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      );
+      expect(screen.getByText('November 2026').closest('.kl-calendar')).toHaveAttribute(
+        'data-disabled',
+      );
+    });
+
+    it('keeps one focusable day, which the arrow keys move within the shown month only', async () => {
+      render(<Example defaultValue="2026-11-24" disabled />);
+      expect(tabStops()).toEqual(['2026-11-24']);
+
+      const user = await focusGrid();
+      expect(focusedDate()).toBe('2026-11-24');
+      await user.keyboard('{ArrowRight}');
+      expect(focusedDate()).toBe('2026-11-25');
+      await user.keyboard('{ArrowDown}{PageDown}{Shift>}{PageUp}{/Shift}');
+      expect(focusedDate()).toBe('2026-11-25');
+      expect(heading()).toHaveTextContent('November 2026');
+    });
+
+    it('changes neither the date nor the month, by keyboard or pointer', async () => {
+      const onValueChange = vi.fn();
+      const onMonthChange = vi.fn();
+      render(
+        <Example
+          defaultValue="2026-11-24"
+          disabled
+          onValueChange={onValueChange}
+          onMonthChange={onMonthChange}
+        />,
+      );
+
+      const user = await focusGrid();
+      await user.keyboard('{ArrowLeft}{Enter} ');
+      await user.click(day('Friday, 13 November 2026'));
+      await user.click(screen.getByRole('button', { name: 'Next month' }));
+      await user.click(screen.getByRole('button', { name: 'Previous month' }));
+
+      expect(onValueChange).not.toHaveBeenCalled();
+      expect(onMonthChange).not.toHaveBeenCalled();
+      expect(grid().querySelector('[aria-selected="true"] [data-date]')).toHaveAttribute(
+        'data-date',
+        '2026-11-24',
+      );
+      expect(heading()).toHaveTextContent('November 2026');
+    });
+
+    it('has no axe violations', async () => {
+      const { container } = render(<Example defaultValue="2026-11-24" disabled />);
+      expect(await axe(container)).toHaveNoViolations();
+    });
+  });
+
   describe('state', () => {
     it('opens on the month of the value, else today, kept within min and max', () => {
       const { unmount } = render(<Example defaultValue="2027-03-04" />);
