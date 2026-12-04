@@ -39,9 +39,9 @@ Size is minified + brotli, React excluded, importing from the component's own en
 | Combobox    | [Combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/)                                                                       | 3.32 kB | 3.4 kB | [Combobox](https://oyinbayode.github.io/keyline/?path=/docs/components-combobox--docs)       |
 | Calendar    | [Date Picker Dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/), the grid                    | 2.42 kB | 3.2 kB | [Calendar](https://oyinbayode.github.io/keyline/?path=/docs/components-calendar--docs)       |
 | Date picker | [Date Picker Dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/)                              | 4.96 kB | 5 kB   | [Date picker](https://oyinbayode.github.io/keyline/?path=/docs/components-date-picker--docs) |
-| Toast       | [Alert](https://www.w3.org/WAI/ARIA/apg/patterns/alert/) + [WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages) | 2.35 kB | 2.4 kB | [Toast](https://oyinbayode.github.io/keyline/?path=/docs/components-toast--docs)             |
+| Toast       | [Alert](https://www.w3.org/WAI/ARIA/apg/patterns/alert/) + [WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages) | 2.37 kB | 2.4 kB | [Toast](https://oyinbayode.github.io/keyline/?path=/docs/components-toast--docs)             |
 
-Date picker's size includes the Calendar inside it. The whole library from `@oyinbayode/keyline` is 12.63 kB (budget 15 kB), `@oyinbayode/keyline/primitives` is 2.69 kB (budget 3 kB) and `styles.css` is 4.47 kB (budget 5 kB).
+Date picker's size includes the Calendar inside it. The whole library from `@oyinbayode/keyline` is 12.67 kB (budget 15 kB), `@oyinbayode/keyline/primitives` is 2.69 kB (budget 3 kB) and `styles.css` is 4.47 kB (budget 5 kB).
 
 ## What was tested, and what was not
 
@@ -51,7 +51,7 @@ Counts from a full local run on 2026-12-04. CI runs the same commands on every p
 
 | Layer                                                                                                             | Command              | Result                                     |
 | ----------------------------------------------------------------------------------------------------------------- | -------------------- | ------------------------------------------ |
-| Behaviour and axe-core (0 violations) in jsdom, with Vitest and Testing Library                                   | `pnpm test`          | 417 tests in 17 files, all pass            |
+| Behaviour and axe-core (0 violations) in jsdom, with Vitest and Testing Library                                   | `pnpm test`          | 419 tests in 17 files, all pass            |
 | Guidepup virtual screen reader: role, name, state and live region announcements                                   | `pnpm test`          | 35 tests in 8 files, all pass              |
 | Date code under UTC+14, UTC−11 and America/Los_Angeles                                                            | `pnpm test:tz`       | 136 tests in each zone, all pass           |
 | Keyboard, pointer, focus, RTL, reduced motion, forced colours, axe on every story in both themes, every docs page | `pnpm test:e2e`      | 752 tests: 743 pass, 9 skipped (see below) |

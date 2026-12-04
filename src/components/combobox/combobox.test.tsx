@@ -483,6 +483,12 @@ describe('Combobox', () => {
   });
 
   describe('result count', () => {
+    it('states aria-live="polite" on the status region rather than relying on the role', () => {
+      render(<Example />);
+
+      expect(status()).toHaveAttribute('aria-live', 'polite');
+    });
+
     it('announces the count once typing settles, and not on every keystroke', () => {
       vi.useFakeTimers();
       render(<Example />);

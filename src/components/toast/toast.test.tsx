@@ -84,6 +84,14 @@ describe('Toast', () => {
       expect(within(viewport()).getByRole('list')).toBeEmptyDOMElement();
     });
 
+    it('states aria-live on both regions, since Orca in Firefox ignores the implicit value of role="alert"', () => {
+      renderProvider();
+
+      expect(polite()).toHaveAttribute('aria-live', 'polite');
+      expect(assertive()).toHaveAttribute('aria-live', 'assertive');
+      expect(assertive()).toHaveAttribute('aria-atomic', 'false');
+    });
+
     it('lists toasts in an ordered list inside a labelled region landmark', () => {
       renderProvider({ label: 'Alerts' });
       show({ title: 'Saved' });

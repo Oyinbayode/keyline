@@ -415,6 +415,7 @@ export function ToastProvider({
             <div
               key={String(assertive)}
               role={assertive ? 'alert' : 'status'}
+              aria-live={assertive ? 'assertive' : 'polite'}
               aria-atomic="false"
               className="kl-visually-hidden"
             >
