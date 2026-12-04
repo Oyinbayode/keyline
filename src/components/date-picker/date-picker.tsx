@@ -1,5 +1,6 @@
 import type { ComponentPropsWithRef, ReactNode, RefObject } from 'react';
 import { createContext, use, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { composeRefs } from '../../primitives/compose-refs';
 import type { PopoverAlign, PopoverSide } from '../../primitives/use-anchored-popover';
 import { useAnchoredPopover } from '../../primitives/use-anchored-popover';
@@ -359,8 +360,12 @@ function Input({
       }}
       onKeyDown={(event) => {
         onKeyDown?.(event);
-        // Not prevented: in a form, Enter still submits, with the committed value.
-        if (event.key === 'Enter' && !event.nativeEvent.isComposing) context.commit();
+        /*
+         * Not prevented: in a form, Enter still submits, with the committed
+         * value and validity. Flushed now, because Firefox submits before
+         * React's own update reaches the inputs.
+         */
+        if (event.key === 'Enter' && !event.nativeEvent.isComposing) flushSync(context.commit);
       }}
     />
   );

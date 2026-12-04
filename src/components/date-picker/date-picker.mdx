@@ -19,7 +19,7 @@ import * as DatePickerStories from './date-picker.stories';
   entries={[
     { label: 'Pattern', value: 'APG Date Picker Dialog' },
     { label: 'Element', value: <code>{'<input type="text">'}</code> },
-    { label: 'Size', value: '4.92 kB (with Calendar)' },
+    { label: 'Size', value: '4.96 kB (with Calendar)' },
     { label: 'Automated tests', value: '8/8 automated' },
     { label: 'Screen readers', value: 'Orca and TalkBack pending' },
   ]}
@@ -146,17 +146,17 @@ Render a `DatePicker.Label`. Without one, and without `aria-label` or `aria-labe
 
 ## Keyboard
 
-| Where    | Key                                                            | Action                                                                                              |
-| -------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Input    | Typing                                                         | Edits the text. Nothing is parsed until the field is left.                                          |
-| Input    | <kbd>Enter</kbd>                                               | Reads the text: a valid date is reformatted, anything else shows an error. In a form, also submits. |
-| Trigger  | <kbd>Enter</kbd> / <kbd>Space</kbd>                            | Opens the calendar with focus on the chosen day, else today.                                        |
-| Calendar | <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd>            | By day and week (Left and Right swap in RTL).                                                       |
-| Calendar | <kbd>Home</kbd> / <kbd>End</kbd>                               | First / last day of the week.                                                                       |
-| Calendar | <kbd>Page Up</kbd> / <kbd>Page Down</kbd> (+ <kbd>Shift</kbd>) | Previous / next month (year).                                                                       |
-| Calendar | <kbd>Enter</kbd> / <kbd>Space</kbd>                            | Chooses the day, fills the input, closes, focus back on the trigger.                                |
-| Calendar | <kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd>             | Cycles between the month buttons and the grid.                                                      |
-| Calendar | <kbd>Esc</kbd>                                                 | Closes without choosing; focus back on the trigger.                                                 |
+| Where    | Key                                                            | Action                                                                                                                                         |
+| -------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Input    | Typing                                                         | Edits the text. Nothing is parsed until the field is left.                                                                                     |
+| Input    | <kbd>Enter</kbd>                                               | Reads the text: a valid date is reformatted, anything else shows an error. In a form, then submits with that date, or is blocked by the error. |
+| Trigger  | <kbd>Enter</kbd> / <kbd>Space</kbd>                            | Opens the calendar with focus on the chosen day, else today.                                                                                   |
+| Calendar | <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd>            | By day and week (Left and Right swap in RTL).                                                                                                  |
+| Calendar | <kbd>Home</kbd> / <kbd>End</kbd>                               | First / last day of the week.                                                                                                                  |
+| Calendar | <kbd>Page Up</kbd> / <kbd>Page Down</kbd> (+ <kbd>Shift</kbd>) | Previous / next month (year).                                                                                                                  |
+| Calendar | <kbd>Enter</kbd> / <kbd>Space</kbd>                            | Chooses the day, fills the input, closes, focus back on the trigger.                                                                           |
+| Calendar | <kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd>             | Cycles between the month buttons and the grid.                                                                                                 |
+| Calendar | <kbd>Esc</kbd>                                                 | Closes without choosing; focus back on the trigger.                                                                                            |
 
 ## Screen reader output
 
@@ -179,7 +179,7 @@ What the [Guidepup virtual screen reader](https://www.guidepup.dev/docs/virtual)
 | Parsing in en-US, en-GB, de and ISO; format patterns; under TZ UTC+14, UTC−11 and America/Los_Angeles                                    | Vitest                                                           | <Status value="pass" />    |
 | Typed entry, errors, trigger names, opening, Tab cycling, choosing, Esc, light dismiss, forms, controlled                                | Vitest + Testing Library, jsdom (visibility-only popover stub)   | <Status value="pass" />    |
 | axe-core, 0 violations: closed, invalid, open, disabled RTL                                                                              | vitest-axe (axe-core 4.14), jsdom                                | <Status value="pass" />    |
-| Every key, Tab cycling, focus across month changes, typed entry and errors, form submission and blocking                                 | Playwright, Chromium and Firefox                                 | <Status value="pass" />    |
+| Every key, Tab cycling, focus across month changes, typed entry and errors, form submission and blocking, by button and by Enter         | Playwright, Chromium and Firefox                                 | <Status value="pass" />    |
 | Pointer (including a slow click on the open trigger), placement on anchor positioning and the measured fallback, inside a Keyline Dialog | Playwright, Chromium and Firefox                                 | <Status value="pass" />    |
 | RTL by `dir` alone, ring after keys and not on hover, reduced motion, forced colours                                                     | Playwright, Chromium and Firefox (forced colours: Chromium only) | <Status value="pass" />    |
 | Announced input, hint, trigger name, dialog, chosen day, error                                                                           | Guidepup virtual screen reader                                   | <Status value="pass" />    |
@@ -208,8 +208,8 @@ Measured by `size-limit` (minified + brotli, React excluded):
 
 | Import                                                         | Size    |
 | -------------------------------------------------------------- | ------- |
-| `import { DatePicker } from '@oyinbayode/keyline/date-picker'` | 4.92 kB |
-| `import { DatePicker } from '@oyinbayode/keyline'`             | 4.96 kB |
+| `import { DatePicker } from '@oyinbayode/keyline/date-picker'` | 4.96 kB |
+| `import { DatePicker } from '@oyinbayode/keyline'`             | 4.98 kB |
 | `@oyinbayode/keyline/styles.css` (tokens + all components)     | 4.47 kB |
 
 ## Known limitations

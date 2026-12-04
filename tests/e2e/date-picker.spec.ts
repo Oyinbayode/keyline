@@ -211,6 +211,27 @@ test.describe('Date picker typed entry', () => {
     await expect(page.getByText('submitted: {"departure":"2026-11-24"}')).toBeVisible();
   });
 
+  test('Enter in the input submits the date it commits', async ({ page }) => {
+    await input(page).focus();
+    await page.keyboard.type('24/11/2026');
+    await page.keyboard.press('Enter');
+
+    await expect(page.getByText('submitted: {"departure":"2026-11-24"}')).toBeVisible();
+    await expect(input(page)).toHaveValue('24/11/2026');
+  });
+
+  test('Enter on invalid text does not submit, and gives the message', async ({ page }) => {
+    await input(page).focus();
+    await page.keyboard.type('soon');
+    await page.keyboard.press('Enter');
+
+    await expect(input(page)).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByText('submitted: nothing yet')).toBeVisible();
+    expect(
+      await input(page).evaluate((element: HTMLInputElement) => element.validationMessage),
+    ).toContain('Enter a date as DD/MM/YYYY');
+  });
+
   test('invalid text blocks the form from submitting', async ({ page }) => {
     await typeDate(page, 'soon');
     await page.getByRole('button', { name: 'Submit' }).click();
