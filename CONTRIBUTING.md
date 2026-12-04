@@ -6,9 +6,20 @@
 pnpm install
 pnpm storybook          # docs at localhost:6006
 pnpm test               # unit, axe, virtual screen reader
+pnpm test:tz            # date code under three time zones
 pnpm build:storybook && pnpm test:e2e   # Playwright, Chromium + Firefox
-pnpm lint && pnpm typecheck && pnpm build && pnpm size
+pnpm lint && pnpm format:check && pnpm typecheck
+pnpm build && pnpm size && pnpm check:package
 ```
+
+CI runs every command above except `pnpm storybook` on every pull request.
+
+## Components and docs
+
+- A new component copies `src/components/switch/` as its template: component, CSS, unit and axe tests, a screen reader test, stories with a "Keyboard test fixture", and an MDX page in the same section order (Problem, Solution, Examples, Props, Keyboard, Screen reader output, What's tested, Bundle size, Known limitations).
+- Every pull request that changes the published package adds a changeset: `pnpm changeset`.
+- Never mark a manual screen reader check as pass without having run it. Pending is a valid answer. [docs/manual-testing-quickstart.md](docs/manual-testing-quickstart.md) says how to run and record one.
+- Numbers in the docs (sizes, test counts) come from a fresh run of the commands above.
 
 ## Pull requests
 

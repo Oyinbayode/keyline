@@ -3,36 +3,91 @@
 [![npm](https://img.shields.io/npm/v/@oyinbayode/keyline?style=flat-square&label=npm&color=1f56e0)](https://www.npmjs.com/package/@oyinbayode/keyline)
 [![CI](https://img.shields.io/github/actions/workflow/status/Oyinbayode/keyline/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/Oyinbayode/keyline/actions/workflows/ci.yml)
 
-Accessible React components with a keyboard and screen-reader contract you can read, and tests that prove it.
+Keyline is a React 19 + TypeScript library of eight interactive components, each built to its WAI-ARIA Authoring Practices (APG) pattern and tested from the keyboard and with screen readers.
 
-[Docs and live examples](https://oyinbayode.github.io/keyline/) · [npm](https://www.npmjs.com/package/@oyinbayode/keyline) · MIT
+[Docs and live examples](https://oyinbayode.github.io/keyline/) · [Accessibility statement](https://oyinbayode.github.io/keyline/?path=/docs/accessibility-statement--docs) · [npm](https://www.npmjs.com/package/@oyinbayode/keyline) · MIT
 
-## Problem
+> **Release status.** npm has 0.2.0, which contains Switch, Tabs, Dialog and Toast. Menu, Combobox, Calendar and Date picker are on `main` and ship in the next release.
 
-Most component libraries say they are "accessible" and stop there. You cannot tell which keys work, what a screen reader announces, or whether anyone tried one. The failures that matter (a control you cannot reach with <kbd>Tab</kbd>, focus escaping a dialog, a state shown only in colour) are invisible with a mouse and a typical monitor, so they ship.
+## The problem
 
-## Solution
+A widget can look finished and still fail people who use a keyboard or a screen reader. Nobody using a mouse sees these failures, so they ship. Four that Keyline's tests check for:
 
-Keyline is a small React 19 + TypeScript library where each component:
+- **A combobox that chooses for you.** A combobox that highlights the first match as you type lets <kbd>Enter</kbd> pick an option the user never moved to. Keyline highlights nothing until the user moves to an option. Test: `combobox.test.tsx`, "highlights nothing, so Enter does not choose an option the user never reached".
+- **A menu that dies inside a modal.** A modal `<dialog>` makes everything outside it inert. A menu or calendar portalled to `<body>` is outside it, so it cannot be clicked or reached. Keyline's Menu, Combobox and Date picker open inside a Keyline Dialog and work there. Tests: the "inside a Keyline Dialog" groups in `menu.spec.ts`, `combobox.spec.ts` and `date-picker.spec.ts`.
+- **A date that is off by one.** `new Date('2026-11-24')` is midnight UTC, which is 23 November anywhere west of UTC. Keyline keeps dates as `YYYY-MM-DD` strings. Test: `pnpm test:tz` runs the date code under UTC+14, UTC−11 and America/Los_Angeles.
+- **A toast that steals focus.** A notification that takes focus moves the caret out of the field the user is typing in. Keyline's toasts never take focus and are announced through live regions. Test: `toast.spec.ts`, "never takes focus, even mid-typing".
 
-- **follows a named WAI-ARIA APG pattern** and links to it;
-- **documents its keyboard contract** in a table;
-- **says what was tested and how**: unit tests, axe-core (0 violations in every state), Playwright in Chromium and Firefox, the Guidepup virtual screen reader, and manual runs with real screen readers, each marked pass or pending;
-- **uses native elements first**, so the browser provides focus, key handling, and form behaviour;
-- **is styled by design tokens**: light and dark themes, reduced motion, forced colours, and right-to-left handled in CSS custom properties you can override.
+## The approach
 
-Available now: **Switch**, **Tabs**, **Dialog**, **Menu**, **Combobox**, **Calendar**, **Date picker**, **Toast**.
+Each decision has a reason, and a test or a CI step that checks it.
 
-| Component   | APG pattern                                                                                                  | Import                            | Docs                                                                                         |
-| ----------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------- | -------------------------------------------------------------------------------------------- |
-| Switch      | [Switch](https://www.w3.org/WAI/ARIA/apg/patterns/switch/)                                                   | `@oyinbayode/keyline/switch`      | [Switch](https://oyinbayode.github.io/keyline/?path=/docs/components-switch--docs)           |
-| Tabs        | [Tabs](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/)                                                       | `@oyinbayode/keyline/tabs`        | [Tabs](https://oyinbayode.github.io/keyline/?path=/docs/components-tabs--docs)               |
-| Dialog      | [Dialog (Modal)](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)                                     | `@oyinbayode/keyline/dialog`      | [Dialog](https://oyinbayode.github.io/keyline/?path=/docs/components-dialog--docs)           |
-| Menu        | [Menu Button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/)                                         | `@oyinbayode/keyline/menu`        | [Menu](https://oyinbayode.github.io/keyline/?path=/docs/components-menu--docs)               |
-| Combobox    | [Combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/)                                               | `@oyinbayode/keyline/combobox`    | [Combobox](https://oyinbayode.github.io/keyline/?path=/docs/components-combobox--docs)       |
-| Calendar    | [Date Picker Dialog grid](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/) | `@oyinbayode/keyline/calendar`    | [Calendar](https://oyinbayode.github.io/keyline/?path=/docs/components-calendar--docs)       |
-| Date picker | [Date Picker Dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/)      | `@oyinbayode/keyline/date-picker` | [Date picker](https://oyinbayode.github.io/keyline/?path=/docs/components-date-picker--docs) |
-| Toast       | [Alert](https://www.w3.org/WAI/ARIA/apg/patterns/alert/) + WCAG 4.1.3                                        | `@oyinbayode/keyline/toast`       | [Toast](https://oyinbayode.github.io/keyline/?path=/docs/components-toast--docs)             |
+1. **Follow the APG pattern exactly.** Keyboard and screen reader users learn how a tab list or a menu button behaves. A library that invents its own keys makes them learn again. Where Keyline differs from the pattern, the component page says so under "Known limitations".
+2. **Use the platform.** Dialog is the native `<dialog>` with `showModal()`, so the browser makes the page behind it inert and handles <kbd>Esc</kbd>. Menu, Combobox and Date picker are native popovers (the Popover API), placed with CSS anchor positioning. Both render in the top layer, so there is no z-index to manage and no portal to escape a modal. The one portal left is the Toast landmark, which moves into the open Keyline Dialog so it is never inert.
+3. **Dates are ISO strings.** `value` is `'2026-11-24'`, not a `Date`. A calendar date has no time zone, and the arithmetic works on the year, month and day, so it gives the same answer in every zone.
+4. **A size budget on every entry point.** `size-limit` fails CI when any entry grows past its budget in `.size-limit.json`. Accessibility work should not be an excuse for a large bundle.
+5. **Three layers of automated tests, plus recorded manual passes.** Unit and axe tests in jsdom, the Guidepup virtual screen reader, and Playwright in Chromium and Firefox. A person then runs each component with Orca and TalkBack and records the result, with versions and the date, in [docs/manual-testing.md](docs/manual-testing.md).
+
+## Components
+
+Size is minified + brotli, React excluded, importing from the component's own entry point. Measured with `pnpm build && pnpm size`.
+
+| Component   | APG pattern                                                                                                                          | Size    | Budget | Docs                                                                                         |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------- | ------ | -------------------------------------------------------------------------------------------- |
+| Switch      | [Switch](https://www.w3.org/WAI/ARIA/apg/patterns/switch/)                                                                           | 624 B   | 750 B  | [Switch](https://oyinbayode.github.io/keyline/?path=/docs/components-switch--docs)           |
+| Tabs        | [Tabs](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/)                                                                               | 1.6 kB  | 1.6 kB | [Tabs](https://oyinbayode.github.io/keyline/?path=/docs/components-tabs--docs)               |
+| Dialog      | [Dialog (Modal)](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)                                                             | 1.58 kB | 1.6 kB | [Dialog](https://oyinbayode.github.io/keyline/?path=/docs/components-dialog--docs)           |
+| Menu        | [Menu Button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/)                                                                 | 2.57 kB | 2.6 kB | [Menu](https://oyinbayode.github.io/keyline/?path=/docs/components-menu--docs)               |
+| Combobox    | [Combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/)                                                                       | 3.23 kB | 3.4 kB | [Combobox](https://oyinbayode.github.io/keyline/?path=/docs/components-combobox--docs)       |
+| Calendar    | [Date Picker Dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/), the grid                    | 2.38 kB | 3.2 kB | [Calendar](https://oyinbayode.github.io/keyline/?path=/docs/components-calendar--docs)       |
+| Date picker | [Date Picker Dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/)                              | 4.86 kB | 5 kB   | [Date picker](https://oyinbayode.github.io/keyline/?path=/docs/components-date-picker--docs) |
+| Toast       | [Alert](https://www.w3.org/WAI/ARIA/apg/patterns/alert/) + [WCAG 4.1.3](https://www.w3.org/WAI/WCAG22/Understanding/status-messages) | 2.35 kB | 2.4 kB | [Toast](https://oyinbayode.github.io/keyline/?path=/docs/components-toast--docs)             |
+
+Date picker's size includes the Calendar inside it. The whole library from `@oyinbayode/keyline` is 12.57 kB (budget 15 kB), `@oyinbayode/keyline/primitives` is 2.69 kB (budget 3 kB) and `styles.css` is 4.45 kB (budget 5 kB).
+
+## What was tested, and what was not
+
+### Automated
+
+Counts from a full local run on 2026-12-04. CI runs the same commands on every pull request.
+
+| Layer                                                                                                             | Command              | Result                                     |
+| ----------------------------------------------------------------------------------------------------------------- | -------------------- | ------------------------------------------ |
+| Behaviour and axe-core (0 violations) in jsdom, with Vitest and Testing Library                                   | `pnpm test`          | 397 tests in 17 files, all pass            |
+| Guidepup virtual screen reader: role, name, state and live region announcements                                   | `pnpm test`          | 33 tests in 8 files, all pass              |
+| Date code under UTC+14, UTC−11 and America/Los_Angeles                                                            | `pnpm test:tz`       | 125 tests in each zone, all pass           |
+| Keyboard, pointer, focus, RTL, reduced motion, forced colours, axe on every story in both themes, every docs page | `pnpm test:e2e`      | 718 tests: 709 pass, 9 skipped (see below) |
+| Size budgets                                                                                                      | `pnpm size`          | 19 entries, all within budget              |
+| Exports and types for every entry point (publint, arethetypeswrong)                                               | `pnpm check:package` | No problems                                |
+
+`pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm build` and `pnpm build:storybook` also pass.
+
+Browsers: Chromium 156 and Firefox 157, as shipped with Playwright 1.64.1. Firefox cannot emulate forced colours, so those 9 tests run in Chromium only; they are the skipped ones. In the full run, 3 Menu stories in Firefox timed out while loading (45 s limit) and passed when rerun; the 709 counts them as passing.
+
+### Manual screen reader passes
+
+From [docs/manual-testing.md](docs/manual-testing.md) as it stands. Pending means nobody has run it yet.
+
+| Component   | Orca + Firefox (Linux)                                  | TalkBack + Chrome (Android) |
+| ----------- | ------------------------------------------------------- | --------------------------- |
+| Switch      | Pass, 2026-11-20 (Orca 46.1, Firefox 158, Ubuntu 24.04) | Pending                     |
+| Tabs        | Pass, 2026-11-20 (Orca 46.1, Firefox 158, Ubuntu 24.04) | Pending                     |
+| Dialog      | Pending                                                 | Pending                     |
+| Menu        | Pending                                                 | Pending                     |
+| Combobox    | Pending                                                 | Pending                     |
+| Calendar    | Pending                                                 | Pending                     |
+| Date picker | Pending                                                 | Pending                     |
+| Toast       | Pending                                                 | Pending                     |
+
+### Never tested
+
+- Safari, or any WebKit browser.
+- VoiceOver (macOS or iOS), NVDA, JAWS and Narrator.
+- Real Windows High Contrast. Forced colours are only emulated, in Chromium.
+- A real input method editor (IME). Combobox composition is tested with synthetic key events.
+- Mobile virtual keyboards, including typing a date into Date picker on a phone.
+
+The virtual screen reader checks the accessibility tree. It does not show how a real screen reader words or orders announcements, which is why the manual rows exist.
 
 ## Install
 
@@ -41,51 +96,52 @@ pnpm add @oyinbayode/keyline
 # or: npm install @oyinbayode/keyline
 ```
 
-React 19 is a peer dependency.
+React 19 and React DOM 19 are peer dependencies.
 
 ## Usage
 
 ```tsx
-import { Switch } from '@oyinbayode/keyline';
+import { Dialog } from '@oyinbayode/keyline/dialog';
 import '@oyinbayode/keyline/styles.css';
 
-export function WifiSetting() {
+export function EditProfile() {
   return (
-    <label>
-      <Switch defaultChecked onCheckedChange={(isOn) => console.log(isOn)} />
-      Wi-Fi
-    </label>
+    <Dialog.Root>
+      <Dialog.Trigger>Edit profile</Dialog.Trigger>
+      <Dialog.Content>
+        <Dialog.Title>Edit profile</Dialog.Title>
+        <Dialog.Description>Changes are saved when you press Save.</Dialog.Description>
+        <label>
+          Name <input name="name" />
+        </label>
+        <Dialog.Close>Cancel</Dialog.Close>
+      </Dialog.Content>
+    </Dialog.Root>
   );
 }
 ```
 
-Controlled:
+Parts that render an element pass `className`, `style`, `ref` and other props to it. Components with a value take `value`, `defaultValue` and `onValueChange` (Switch: `checked`, `defaultChecked` and `onCheckedChange`), and surfaces that open take `open` and `onOpenChange`. Each component page lists its props.
 
-```tsx
-const [isOn, setIsOn] = useState(false);
-<Switch aria-label="Wi-Fi" checked={isOn} onCheckedChange={setIsOn} />;
-```
+## Entry points
 
-Every component accepts `className`, `style`, and `ref`, passes other props to its root element, and exposes its state as `data-state` for custom styling. Per-component entry points (`@oyinbayode/keyline/switch`, `@oyinbayode/keyline/tabs`, `@oyinbayode/keyline/dialog`, `@oyinbayode/keyline/menu`, `@oyinbayode/keyline/combobox`, `@oyinbayode/keyline/calendar`, `@oyinbayode/keyline/date-picker`, `@oyinbayode/keyline/toast`, `@oyinbayode/keyline/primitives`) and ESM tree-shaking keep imports small.
+| Import                                                                                                        | Contents                                                                                                                                              |
+| ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@oyinbayode/keyline`                                                                                         | Every component and primitive                                                                                                                         |
+| `@oyinbayode/keyline/switch`, `/tabs`, `/dialog`, `/menu`, `/combobox`, `/calendar`, `/date-picker`, `/toast` | One component and its types                                                                                                                           |
+| `@oyinbayode/keyline/primitives`                                                                              | `useControllableState`, `useId`, `useRovingFocus`, `useTypeahead`, `useAnchoredPopover`, `Portal`, `FocusScope`, `composeRefs`, `getTabbableElements` |
+| `@oyinbayode/keyline/styles.css`                                                                              | Tokens and every component's styles                                                                                                                   |
+| `@oyinbayode/keyline/tokens.css`                                                                              | Tokens only, for styling the components yourself                                                                                                      |
 
-If you lint with `eslint-plugin-jsx-a11y`, tell `label-has-associated-control` that `Switch` is a control:
-
-```js
-'jsx-a11y/label-has-associated-control': ['error', { controlComponents: ['Switch'], assert: 'either' }],
-```
+Every JavaScript entry ships ESM and CommonJS, each with its own type declarations. Only CSS is marked as having side effects, so importing one component from the root costs the same as importing it from its own entry: Switch is 624 B either way.
 
 ## Theming
 
-The stylesheet is driven entirely by CSS custom properties. It follows the OS colour scheme by default; force a theme on any subtree with `data-theme`:
+The stylesheet is driven by `--kl-*` CSS custom properties. It follows the OS colour scheme, and `data-theme="light"` or `data-theme="dark"` on any element forces one theme for that subtree.
 
-```html
-<div data-theme="light">…</div>
-<div data-theme="dark">…</div>
-```
+Colours come from two 12-step scales, `--kl-slate-1` to `--kl-slate-12` and `--kl-blue-1` to `--kl-blue-12`, each declared once with `light-dark()`. The step says what a colour is for: 1–2 backgrounds, 3–5 component fills, 6–8 borders, 9–10 solid fills (9 is the accent), 11–12 text. `--kl-success`, `--kl-warning` and `--kl-danger` cover status, with `-text` variants for status text.
 
-Colours come from two 12-step scales, `--kl-slate-1` … `--kl-slate-12` and `--kl-blue-1` … `--kl-blue-12`, each declared once with `light-dark()`. The step says what a colour is for: 1–2 backgrounds, 3–5 component fills (rest, hover, active), 6–8 borders (8 is the strongest, 3:1 on the background), 9–10 solid fills (9 is the accent, 10 its hover), 11–12 text (4.5:1 or more on steps 1–2). `--kl-success`, `--kl-warning`, and `--kl-danger` cover status. The semantic aliases from 0.0.x (`--kl-color-bg`, `--kl-color-text`, `--kl-color-accent`, …) still work and now point at scale steps.
-
-Rebrand by overriding the accent steps, or an alias:
+Rebrand by overriding the accent steps:
 
 ```css
 :root {
@@ -94,72 +150,46 @@ Rebrand by overriding the accent steps, or an alias:
 }
 ```
 
-There are also tokens for space (`--kl-space-1` … `--kl-space-8`), radius, depth (`--kl-shadow-raised`, `--kl-shadow-floating`), motion (`--kl-duration-*`, which drop to `0ms` under reduced motion, `--kl-ease`, `--kl-ease-spring`), and the focus ring (`--kl-focus-ring`).
+There are also tokens for space, radius, shadows, motion (durations drop to `0ms` under reduced motion) and the focus ring. Keyline never sets a font: `--kl-font-family` is `inherit`. Every token is shown on the [Tokens page](https://oyinbayode.github.io/keyline/?path=/docs/tokens--docs).
 
-Keyline never ships or sets a font: `--kl-font-family` is `inherit`, so components use your page's font. `@oyinbayode/keyline/tokens.css` ships the tokens alone if you want to style components yourself. All tokens are shown live on the [Tokens page](https://oyinbayode.github.io/keyline/?path=/docs/tokens--docs).
+## Browser support
 
-## Accessibility statement
+Keyline relies on platform features instead of reimplementing them, so it needs a browser that has them:
 
-Keyline targets WCAG 2.2 AA and the [WAI-ARIA Authoring Practices](https://www.w3.org/WAI/ARIA/apg/). This is what is actually tested for each component, as of the version in `package.json`:
+- **`<dialog>` and `showModal()`** for Dialog.
+- **The Popover API** for Menu, Combobox and Date picker. There is no fallback: without it, these surfaces do not open. No browser without it has been tested.
+- **CSS `light-dark()` and `:dir()`** for `styles.css`.
+- **CSS anchor positioning is optional.** Where `CSS.supports('anchor-name: --kl')` is false, a measured fallback reads the anchor's box, places the surface, and follows scroll and resize. Both browsers in the test run support anchor positioning, so the Menu, Combobox and Date picker placement tests run twice: once on anchor positioning, and once with `CSS.supports` made to report it missing.
 
-| Check                                                      | Tooling                                           | Switch  | Tabs    | Dialog  | Menu    | Combobox | Calendar | Date picker | Toast   |
-| ---------------------------------------------------------- | ------------------------------------------------- | ------- | ------- | ------- | ------- | -------- | -------- | ----------- | ------- |
-| Behaviour (controlled, uncontrolled, state, refs)          | Vitest + Testing Library, jsdom                   | Pass    | Pass    | Pass    | Pass    | Pass     | Pass     | Pass        | Pass    |
-| axe-core, 0 violations in every state                      | vitest-axe                                        | Pass    | Pass    | Pass    | Pass    | Pass     | Pass     | Pass        | Pass    |
-| axe-core on every Storybook story, light and dark          | Playwright + @axe-core/playwright                 | Pass    | Pass    | Pass    | Pass    | Pass     | Pass     | Pass        | Pass    |
-| Keyboard contract from the APG pattern                     | Playwright, Chromium and Firefox                  | Pass    | Pass    | Pass    | Pass    | Pass     | Pass     | Pass        | Pass    |
-| Focus ring, reduced motion, RTL, forced colours (emulated) | Playwright, Chromium (Firefox: no forced colours) | Pass    | Pass    | Pass    | Pass    | Pass     | Pass     | Pass        | Pass    |
-| Announced role, name, and state                            | Guidepup virtual screen reader                    | Pass    | Pass    | Pass    | Pass    | Pass     | Pass     | Pass        | Pass    |
-| Orca + Firefox (Linux)                                     | Manual                                            | Pending | Pending | Pending | Pending | Pending  | Pending  | Pending     | Pending |
-| TalkBack + Chrome (Android)                                | Manual                                            | Pending | Pending | Pending | Pending | Pending  | Pending  | Pending     | Pending |
+Tested in Chromium 156 and Firefox 157. Safari is not tested.
 
-Not tested: NVDA, JAWS, Narrator, VoiceOver (macOS, iOS), real Windows High Contrast. Manual results are recorded in [docs/manual-testing.md](docs/manual-testing.md). Found a barrier? [Open an issue](https://github.com/Oyinbayode/keyline/issues) with the component, browser, assistive technology, and what you heard or expected.
+## Known limitations
 
-## Bundle size
+Collected from the component pages, which explain each one.
 
-Minified + brotli, React excluded, enforced in CI by `size-limit` (see `.size-limit.json`):
+- **All components:** real Windows High Contrast has not been checked by hand, only emulated.
+- **Switch:** disabled switches are not focusable; no `required` or validation state.
+- **Tabs:** disabled tabs are not focusable; no overflow handling; no <kbd>Delete</kbd> key for deletable tabs; tab values become part of element ids.
+- **Dialog:** modal only; <kbd>Tab</kbd> after the last control goes to the browser toolbar before it wraps; content stays mounted while closed; no exit animation in Firefox; scroll lock is on the root element only.
+- **Menu:** no submenus, context menus or menubar; no press-drag-release; `shortcut` is display text only; checkbox and radio items are controlled only.
+- **Combobox:** single selection; no inline autocomplete; cannot create new options; no virtualised lists.
+- **Calendar and Date picker:** Gregorian only; one date, with no ranges or time; one month at a time; years 0001–9999. Date picker reads numeric formats only, treats two-digit years as 20xx, and cycles <kbd>Tab</kbd> between buttons only.
+- **Toast:** only Keyline dialogs are tracked, so a modal from another library makes the landmark inert; the close button's "Dismiss:" prefix is English; no swipe to dismiss, by design.
 
-| Import                                                                | Size    | Budget |
-| --------------------------------------------------------------------- | ------- | ------ |
-| `import { Switch } from '@oyinbayode/keyline'`                        | 624 B   | 750 B  |
-| `import { Switch } from '@oyinbayode/keyline/switch'`                 | 624 B   | 750 B  |
-| `import { Tabs } from '@oyinbayode/keyline'`                          | 1.6 kB  | 1.6 kB |
-| `import { Tabs } from '@oyinbayode/keyline/tabs'`                     | 1.6 kB  | 1.6 kB |
-| `import { Dialog } from '@oyinbayode/keyline'`                        | 1.58 kB | 1.6 kB |
-| `import { Dialog } from '@oyinbayode/keyline/dialog'`                 | 1.58 kB | 1.6 kB |
-| `import { Menu } from '@oyinbayode/keyline'`                          | 2.58 kB | 2.6 kB |
-| `import { Menu } from '@oyinbayode/keyline/menu'`                     | 2.57 kB | 2.6 kB |
-| `import { Combobox } from '@oyinbayode/keyline'`                      | 3.23 kB | 3.4 kB |
-| `import { Combobox } from '@oyinbayode/keyline/combobox'`             | 3.23 kB | 3.4 kB |
-| `import { Calendar } from '@oyinbayode/keyline'`                      | 2.38 kB | 3.2 kB |
-| `import { Calendar } from '@oyinbayode/keyline/calendar'`             | 2.38 kB | 3.2 kB |
-| `import { DatePicker } from '@oyinbayode/keyline'`                    | 4.89 kB | 5 kB   |
-| `import { DatePicker } from '@oyinbayode/keyline/date-picker'`        | 4.86 kB | 5 kB   |
-| `import { ToastProvider, useToast } from '@oyinbayode/keyline'`       | 2.36 kB | 2.4 kB |
-| `import { ToastProvider, useToast } from '@oyinbayode/keyline/toast'` | 2.35 kB | 2.4 kB |
-| `@oyinbayode/keyline/primitives` (all)                                | 2.69 kB | 3 kB   |
-| `@oyinbayode/keyline` (everything)                                    | 12.6 kB | 15 kB  |
-| `@oyinbayode/keyline/styles.css`                                      | 4.45 kB | 5 kB   |
+## Decisions I would revisit
+
+- **Budgets set at the ceiling shaped the API.** Menu's checkbox and radio items are controlled only, and its items carry no `data-state`, partly to stay under 2.6 kB ([#11](https://github.com/Oyinbayode/keyline/pull/11)). Date picker cycles <kbd>Tab</kbd> between buttons only, which saved the 160 B that put it over 5 kB ([#16](https://github.com/Oyinbayode/keyline/pull/16)). Tabs measures 1.6 kB against a 1.6 kB budget. I would set each budget from a measured baseline plus a margin, and let a missing feature win over a few bytes.
+- **Dialog follows the browser for <kbd>Tab</kbd>, not the APG.** After the last control, focus goes to the browser toolbar and then back to the first control, where the APG wraps directly ([#4](https://github.com/Oyinbayode/keyline/pull/4)). Focus never reaches the page behind, and I chose not to build a focus trap on top of `showModal()`. Whether screen reader users find the detour confusing is a question for the pending manual passes.
+- **Toast only knows about Keyline dialogs.** The notifications landmark moves into an open Keyline Dialog so it is not made inert ([#5](https://github.com/Oyinbayode/keyline/pull/5)). A modal from any other source still hides it. Watching for any open modal `<dialog>` would cover more apps.
+- **Shared CSS lives in one component's file.** The visually hidden class that Combobox's live region needs comes from `toast.css` ([#12](https://github.com/Oyinbayode/keyline/pull/12)), so Combobox needs the full `styles.css`. It belongs in a shared base file.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and the pull request standard.
-
-```sh
-pnpm install
-pnpm storybook          # docs at localhost:6006
-pnpm test               # unit, axe, virtual screen reader
-pnpm build:storybook && pnpm test:e2e   # Playwright, Chromium + Firefox
-pnpm lint && pnpm typecheck && pnpm build && pnpm size
-```
-
-- New components copy `src/components/switch/` as the template: component, CSS, unit + axe tests, screen-reader test, stories, and an MDX page in Problem → Solution form with a Keyboard table and What's tested.
-- Every PR that changes the package needs a changeset: `pnpm changeset`.
-- Never mark a manual screen-reader check as "pass" without having run it; "pending" is fine.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, the checks to run and the pull request standard. To report an accessibility bug, [open an issue](https://github.com/Oyinbayode/keyline/issues) with the component, browser, assistive technology and their versions, what you did, and what you heard or expected. The [Accessibility statement](https://oyinbayode.github.io/keyline/?path=/docs/accessibility-statement--docs) has the details.
 
 ### Releasing
 
-Releases are automated with [Changesets](https://github.com/changesets/changesets). Merged changesets open a "Version Packages" PR; merging it publishes to npm and tags `@oyinbayode/keyline@x.y.z`. Publishing uses [npm trusted publishing](https://docs.npmjs.com/trusted-publishers): `.github/workflows/release.yml` is registered as the package's trusted publisher on npmjs.com, so there is no npm token in the repository and every release carries a provenance attestation.
+Releases use [Changesets](https://github.com/changesets/changesets). Merged changesets open a "Version Packages" pull request; merging it publishes to npm and tags `@oyinbayode/keyline@x.y.z`. Publishing uses [npm trusted publishing](https://docs.npmjs.com/trusted-publishers) from `.github/workflows/release.yml`, so there is no npm token in the repository and every release carries a provenance attestation.
 
 ## License
 
